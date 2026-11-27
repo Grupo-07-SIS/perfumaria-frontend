@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { brazilianDateToLocalDate, formatBrazilianDate, parseBrazilianDate, selectSalesOverview, selectChannelSales } from "./home.service";
+import { brazilianDateToLocalDate, formatBrazilianDate, formatDistributionTooltip, parseBrazilianDate, selectSalesOverview, selectChannelSales } from "./home.service";
 import type { Venda } from "../../../core/store/AppContext";
+
+describe("formatDistributionTooltip", () => {
+  it("identifica a fatia na receita exibida ao passar o mouse", () => {
+    expect(formatDistributionTooltip(1234.5, "Decants")).toEqual(["R$ 1.234,50", "Receita Decants"]);
+    expect(formatDistributionTooltip("89.9", "Amadeirados")).toEqual(["R$ 89,90", "Receita Amadeirados"]);
+  });
+});
 
 const sales: Venda[] = [
   { id: "V-1", data: "06/10/2026 14:30", cliente: "A", pagamento: "Pix", total: 80, tipoVenda: "online", itens: [], enviado: true },

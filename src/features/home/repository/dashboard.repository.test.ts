@@ -58,7 +58,8 @@ describe("dashboardRepository", () => {
       .mockResolvedValueOnce({ data: { produtos: [{ produtoId: 11, nomeProduto: "Perfume", categoria: "Perfumes", quantidadeVendas: 4 }] } } as never)
       .mockResolvedValueOnce({ data: { produtos: [{ produtoId: 12, nome: "Body Splash", quantidadeDisponivel: 0 }] } } as never)
       .mockResolvedValueOnce({ data: { categorias: [{ categoriaId: 1, categoria: "Perfumes", valor: 120 }], totalPeriodo: 120 } } as never)
-      .mockResolvedValueOnce({ data: { periodos: [{ inicio: "2026-10-01T00:00:00", rotulo: "01/10", vendas: 4, faturamento: 340.5 }] } } as never);
+      .mockResolvedValueOnce({ data: { periodos: [{ inicio: "2026-10-01T00:00:00", rotulo: "01/10", vendas: 4, faturamento: 340.5 }] } } as never)
+      .mockResolvedValueOnce({ data: { tipos: [{ tipo: "PERFUME", rotulo: "Perfumes", valor: 80 }, { tipo: "DECANT", rotulo: "Decants", valor: 40 }], totalPeriodo: 120 } } as never);
 
     const result = await dashboardRepository.listDashboardData("7dias");
 
@@ -67,6 +68,7 @@ describe("dashboardRepository", () => {
         topProducts: [{ id: 11, nome: "Perfume", categoria: "Perfumes", vendas: 4 }],
         criticalProducts: [{ id: 12, name: "Body Splash", currentStock: 0, status: "esgotado" }],
         categoryData: [{ categoria: "Perfumes", receita: 120 }],
+        productTypeData: [{ tipo: "Perfumes", receita: 80 }, { tipo: "Decants", receita: 40 }],
       },
       chartData: [{ label: "01/10", vendas: 4, faturamento: 340.5 }],
       failedSections: [],
@@ -75,6 +77,7 @@ describe("dashboardRepository", () => {
     expect(apiClient.get).toHaveBeenNthCalledWith(2, "/dashboard/estoque-critico");
     expect(apiClient.get).toHaveBeenNthCalledWith(3, "/dashboard/distribuicao-categorias", { params: { dataInicio: expect.any(String), dataFim: expect.any(String) } });
     expect(apiClient.get).toHaveBeenNthCalledWith(4, "/dashboard/series-temporais", { params: { dataInicio: expect.any(String), dataFim: expect.any(String), agrupamento: "DIA" } });
+    expect(apiClient.get).toHaveBeenNthCalledWith(5, "/dashboard/distribuicao-tipos-produto", { params: { dataInicio: expect.any(String), dataFim: expect.any(String) } });
   });
 
   it("keeps successful sections when another endpoint fails", async () => {
@@ -82,11 +85,13 @@ describe("dashboardRepository", () => {
       .mockRejectedValueOnce(new Error("top unavailable"))
       .mockResolvedValueOnce({ data: { produtos: [] } } as never)
       .mockResolvedValueOnce({ data: { categorias: [], totalPeriodo: 0 } } as never)
-      .mockRejectedValueOnce(new Error("series unavailable"));
+      .mockRejectedValueOnce(new Error("series unavailable"))
+      .mockRejectedValueOnce(new Error("types unavailable"));
 
     const result = await dashboardRepository.listDashboardData("diario");
 
-    expect(result.failedSections).toEqual(["topProducts", "temporalSeries"]);
+    expect(result.failedSections).toEqual(["topProducts", "productTypeData", "temporalSeries"]);
+    expect(result.data.productTypeData).toEqual([]);
     expect(result.data.criticalProducts).toEqual([]);
     expect(result.data.categoryData).toEqual([]);
     expect(result.chartData).toEqual([]);
@@ -102,7 +107,8 @@ describe("dashboardRepository", () => {
       .mockResolvedValueOnce({ data: { produtos: [] } } as never)
       .mockResolvedValueOnce({ data: { produtos: [] } } as never)
       .mockResolvedValueOnce({ data: { categorias: [], totalPeriodo: 0 } } as never)
-      .mockResolvedValueOnce({ data: { periodos: [] } } as never);
+      .mockResolvedValueOnce({ data: { periodos: [] } } as never)
+      .mockResolvedValueOnce({ data: { tipos: [], totalPeriodo: 0 } } as never);
 
     await dashboardRepository.listDashboardData(period);
 
@@ -116,7 +122,8 @@ describe("dashboardRepository", () => {
       .mockResolvedValueOnce({ data: { produtos: [] } } as never)
       .mockResolvedValueOnce({ data: { produtos: [] } } as never)
       .mockResolvedValueOnce({ data: { categorias: [], totalPeriodo: 0 } } as never)
-      .mockResolvedValueOnce({ data: { periodos: [] } } as never);
+      .mockResolvedValueOnce({ data: { periodos: [] } } as never)
+      .mockResolvedValueOnce({ data: { tipos: [], totalPeriodo: 0 } } as never);
     const range = { dataInicio: "2026-10-05", dataFim: "2026-10-08" };
 
     await dashboardRepository.listDashboardData("7dias", range);
@@ -124,6 +131,7 @@ describe("dashboardRepository", () => {
     expect(apiClient.get).toHaveBeenNthCalledWith(1, "/dashboard/top-produtos", { params: range });
     expect(apiClient.get).toHaveBeenNthCalledWith(3, "/dashboard/distribuicao-categorias", { params: range });
     expect(apiClient.get).toHaveBeenNthCalledWith(4, "/dashboard/series-temporais", { params: { ...range, agrupamento: "DIA" } });
+    expect(apiClient.get).toHaveBeenNthCalledWith(5, "/dashboard/distribuicao-tipos-produto", { params: range });
   });
 
   it("loads dashboard KPIs and recent sales from the dashboard endpoints", async () => {

@@ -25,6 +25,9 @@ export function fmtBRLShort(v: number) {
   if (v >= 1000) return `R$ ${(v / 1000).toFixed(1).replace(".", ",")}k`;
   return `R$ ${v.toFixed(0)}`;
 }
+export function formatDistributionTooltip(value: unknown, sliceName: unknown): [string, string] {
+  return [fmtBRL(Number(value)), `Receita ${String(sliceName)}`];
+}
 
 export function parseBrazilianDate(value: string) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);

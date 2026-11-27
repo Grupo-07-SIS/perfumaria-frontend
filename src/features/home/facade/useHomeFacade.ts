@@ -13,7 +13,7 @@ export function useHomeFacade() {
   const [customEndDate, setCustomEndDate] = useState("");
   const [customRange, setCustomRange] = useState<DashboardPeriodData | null>(null);
   const [customPeriodError, setCustomPeriodError] = useState("");
-  const [dashboardData, setDashboardData] = useState<DashboardData>({ topProducts: [], criticalProducts: [], categoryData: [] });
+  const [dashboardData, setDashboardData] = useState<DashboardData>({ topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] });
   const [chartData, setChartData] = useState<DashboardDataResult["chartData"]>([]);
   const [failedSections, setFailedSections] = useState<DashboardSection[]>([]);
   const [isDashboardLoading, setIsDashboardLoading] = useState(isAdmin);
@@ -93,7 +93,7 @@ export function useHomeFacade() {
 
   useEffect(() => {
     if (!isAdmin) {
-      setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [] });
+      setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] });
       setChartData([]);
       setSales([]);
       setCustomerCount(0);
@@ -131,9 +131,9 @@ export function useHomeFacade() {
       setFailedSections(current => [...new Set([...current.filter(section => section === "salesOverview" || section === "customerCount" || section === "recentSales"), ...result.failedSections])]);
     }).catch(() => {
       if (!isActive) return;
-      setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [] });
+      setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] });
       setChartData([]);
-      setFailedSections(current => [...new Set([...current.filter(section => section === "salesOverview" || section === "customerCount" || section === "recentSales"), "topProducts", "criticalProducts", "categoryData"]) ]);
+      setFailedSections(current => [...new Set([...current.filter(section => section === "salesOverview" || section === "customerCount" || section === "recentSales"), "topProducts", "criticalProducts", "categoryData", "productTypeData"]) ]);
     }).finally(() => {
       if (isActive) setIsDashboardLoading(false);
     });
@@ -165,6 +165,7 @@ export function useHomeFacade() {
     applyCustomPeriod,
     chartData,
     categoriaData: dashboardData.categoryData,
+    tipoProdutoData: dashboardData.productTypeData,
     criticalProducts: dashboardData.criticalProducts,
     criticalCount,
     produtosComMargem: [],

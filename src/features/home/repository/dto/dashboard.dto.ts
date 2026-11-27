@@ -24,6 +24,15 @@ export interface CategoryDistributionResponseDto {
   totalPeriodo: number;
 }
 
+export interface ProductTypeDistributionResponseDto {
+  tipos: Array<{
+    tipo: "PERFUME" | "BODY_SPLASH" | "DECANT";
+    rotulo: string;
+    valor: number;
+  }>;
+  totalPeriodo: number;
+}
+
 export interface DashboardPeriodData {
   dataInicio: string;
   dataFim: string;
@@ -79,6 +88,10 @@ export interface DashboardData {
   }>;
   categoryData: Array<{
     categoria: string;
+    receita: number;
+  }>;
+  productTypeData: Array<{
+    tipo: string;
     receita: number;
   }>;
 }

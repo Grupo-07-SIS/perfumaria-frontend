@@ -46,6 +46,7 @@ describe("Home: caracterizacao dos indicadores", () => {
         topProducts: [{ id: 1, nome: "Chanel N°5", categoria: "Perfumes", vendas: 5 }],
         criticalProducts: [{ id: 2, name: "Dior Sauvage", currentStock: 0, status: "esgotado" }],
         categoryData: [{ categoria: "Perfumes", receita: 120 }],
+        productTypeData: [{ tipo: "Decants", receita: 120 }],
       },
       chartData: [
         { label: "08h", vendas: 1, faturamento: 89 },
@@ -139,6 +140,16 @@ describe("Home: caracterizacao dos indicadores", () => {
     expect(dashboardRepository.listSalesByChannel).toHaveBeenLastCalledWith("7dias", { dataInicio: "2026-10-09", dataFim: "2026-10-09" });
   });
 
+  it("alterna a distribuicao entre categoria e tipo de produto", async () => {
+    const user = userEvent.setup();
+    renderHome();
+    expect(await screen.findByRole("heading", { name: /^Distribuição por Categoria.*7 dias$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Tipo de produto" }));
+    expect(screen.getByRole("heading", { name: /^Distribuição por Tipo de Produto.*7 dias$/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Tipo de produto" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByText("Sem vendas por tipo de produto no período")).not.toBeInTheDocument();
+  });
+
   it("nao oferece simulacao sem dados e preserva os dados reais ao trocar periodo", async () => {
     const user = userEvent.setup();
     renderHome();
@@ -150,7 +161,7 @@ describe("Home: caracterizacao dos indicadores", () => {
 
   it("mantem o estado vazio quando a API realmente nao retorna dados", async () => {
     vi.mocked(dashboardRepository.listDashboardData).mockResolvedValueOnce({
-      data: { topProducts: [], criticalProducts: [], categoryData: [] }, chartData: [], failedSections: [],
+      data: { topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] }, chartData: [], failedSections: [],
     });
     vi.mocked(dashboardRepository.listSalesOverview).mockResolvedValueOnce({
       sales: [], customerCount: 0, criticalCount: 0, kpis: null, failedSections: [],
