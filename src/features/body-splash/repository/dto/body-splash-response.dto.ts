@@ -18,6 +18,12 @@ export interface BodySplashPageDto {
 export interface BodySplashProductDto {
   id: number;
   nome: string;
+  categoriaNome?: string;
+  estoqueAtual?: number;
+  fkCategoria?: number;
+  marca?: string | null;
+  precoVenda?: number;
+  volume?: number | null;
 }
 
 export interface BodySplashProductPageDto {

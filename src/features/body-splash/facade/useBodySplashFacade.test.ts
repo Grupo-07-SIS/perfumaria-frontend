@@ -79,7 +79,7 @@ describe("useBodySplashFacade", () => {
     await act(async () => { await result.current.handleCreateProduct({ categoriaId: "1", estoqueAtual: "2", marca: "Peract", nome: "Rosa", precoVenda: "10", volume: "200" }); });
     expect(result.current.showProductModal).toBe(false);
     expect(result.current.error).toBe("O Body Splash foi cadastrado, mas não foi possível atualizar a lista.");
-    expect(actionToast.success).toHaveBeenCalledExactlyOnceWith("Body Splash cadastrado no estoque com sucesso!", "Verifique-o na lista de Body Splash.");
+    expect(actionToast.success).toHaveBeenCalledExactlyOnceWith("Body Splash cadastrado no estoque com sucesso!",     "Verifique-o na lista de Body Splash inteiros.");
     expect(actionToast.error).not.toHaveBeenCalled();
   });
   it("consulta paginas remotas e retorna ao inicio ao buscar", async () => {

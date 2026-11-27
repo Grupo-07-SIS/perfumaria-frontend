@@ -56,6 +56,12 @@ export const bodySplashRepository = {
   async createProduct(payload: CreateBodySplashProductDto): Promise<BodySplashProductDto> {
     return requestData(apiClient.post<BodySplashProductDto>("/produtos", payload), "BODY_SPLASH_PRODUCT_CREATE_FAILED");
   },
+  async updateProduct(id: number, payload: CreateBodySplashProductDto): Promise<BodySplashProductDto> {
+    return requestData(apiClient.put<BodySplashProductDto>(`/produtos/${id}`, payload), "BODY_SPLASH_PRODUCT_UPDATE_FAILED");
+  },
+  async deleteProduct(id: number): Promise<void> {
+    await requestData(apiClient.delete<void>(`/produtos/${id}`), "BODY_SPLASH_PRODUCT_DELETE_FAILED");
+  },
   createBodySplash(payload: BodySplashRequestDto): Promise<BodySplashResponseDto> {
     return requestData(apiClient.post<BodySplashResponseDto>("/body-splash", payload), "BODY_SPLASH_CREATE_FAILED");
   },

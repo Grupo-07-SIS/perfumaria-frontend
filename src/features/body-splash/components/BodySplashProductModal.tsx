@@ -5,6 +5,7 @@ import type { BodySplashCategoryOption, BodySplashNewProductForm } from "../mode
 
 interface BodySplashProductModalProps {
   categories: BodySplashCategoryOption[];
+  initialValues?: BodySplashNewProductForm;
   onClose: () => void;
   onSave: (values: BodySplashNewProductForm) => Promise<void>;
 }
@@ -18,8 +19,9 @@ const INITIAL_VALUES: BodySplashNewProductForm = {
   volume: "",
 };
 
-export function BodySplashProductModal({ categories, onClose, onSave }: BodySplashProductModalProps) {
-  const [values, setValues] = useState(INITIAL_VALUES);
+export function BodySplashProductModal({ categories, initialValues, onClose, onSave }: BodySplashProductModalProps) {
+  const isEditing = initialValues !== undefined;
+  const [values, setValues] = useState(initialValues ?? INITIAL_VALUES);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -30,7 +32,7 @@ export function BodySplashProductModal({ categories, onClose, onSave }: BodySpla
     try {
       await onSave(values);
     } catch {
-      setError("Não foi possível cadastrar o Body Splash.");
+      setError(isEditing ? "Não foi possível atualizar o Body Splash." : "Não foi possível cadastrar o Body Splash.");
     } finally {
       setSubmitting(false);
     }
@@ -42,7 +44,7 @@ export function BodySplashProductModal({ categories, onClose, onSave }: BodySpla
 
   return (
     <PeractModal className="max-w-lg peract-radius-lg peract-bg-card p-5 shadow-2xl" onClose={onClose}>
-      <PeractModalTitle className="peract-font-color-default">Novo Body Splash</PeractModalTitle>
+      <PeractModalTitle className="peract-font-color-default">{isEditing ? "Editar Body Splash inteiro" : "Novo Body Splash"}</PeractModalTitle>
       <form className="mt-4 flex flex-col gap-4" onSubmit={submit}>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         <label className="flex flex-col gap-1 text-sm">
@@ -76,7 +78,7 @@ export function BodySplashProductModal({ categories, onClose, onSave }: BodySpla
         </label>
         <div className="flex justify-end gap-2">
           <PeractButton action={onClose} theme="secondary">Cancelar</PeractButton>
-          <PeractButton disabled={submitting || categories.length === 0} type="submit">{submitting ? "Salvando..." : "Cadastrar Body Splash"}</PeractButton>
+          <PeractButton disabled={submitting || categories.length === 0} type="submit">{submitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar Body Splash"}</PeractButton>
         </div>
       </form>
     </PeractModal>

@@ -8,16 +8,20 @@ const {
   fetchBodySplashCategoriesMock,
   fetchBodySplashCatalogMock,
   removeBodySplashMock,
+  removeBodySplashStockItemMock,
   useAppMock,
   updateBodySplashMock,
+  updateBodySplashStockItemMock,
 } = vi.hoisted(() => ({
   createBodySplashMock: vi.fn(),
   createBodySplashStockItemMock: vi.fn(),
   fetchBodySplashCategoriesMock: vi.fn(),
   fetchBodySplashCatalogMock: vi.fn(),
   removeBodySplashMock: vi.fn(),
+  removeBodySplashStockItemMock: vi.fn(),
   useAppMock: vi.fn(),
   updateBodySplashMock: vi.fn(),
+  updateBodySplashStockItemMock: vi.fn(),
 }));
 
 vi.mock("../../core/store/AppContext", () => ({ useApp: useAppMock }));
@@ -29,7 +33,9 @@ vi.mock("./services/body-splash.service", async importOriginal => ({
   fetchBodySplashCategories: fetchBodySplashCategoriesMock,
   fetchBodySplashCatalog: fetchBodySplashCatalogMock,
   removeBodySplash: removeBodySplashMock,
+  removeBodySplashStockItem: removeBodySplashStockItemMock,
   updateBodySplash: updateBodySplashMock,
+  updateBodySplashStockItem: updateBodySplashStockItemMock,
 }));
 
 import { BodySplashPage } from "./BodySplashPage";
@@ -87,11 +93,15 @@ function itemFromForm(id: number, values: BodySplashModalFormValues): BodySplash
 
 async function renderLoadedPage() {
   render(<BodySplashPage />);
-  await screen.findByRole("cell", { name: "Lavanda & Ylang" });
+  await within(await screen.findByRole("table", { name: "Body Splash fracionados" })).findByRole("cell", { name: "Lavanda & Ylang" });
+}
+
+function fractionTable() {
+  return screen.getByRole("table", { name: "Body Splash fracionados" });
 }
 
 function productRow(name: string) {
-  return within(screen.getByRole("table")).getByRole("row", { name: new RegExp(name) });
+  return within(fractionTable()).getByRole("row", { name: new RegExp(name) });
 }
 
 describe("BodySplash: caracterizacao do catalogo", () => {
@@ -125,7 +135,7 @@ describe("BodySplash: caracterizacao do catalogo", () => {
     expect(screen.getAllByText("Exibindo 1 a 10 de 25 body splash(es)")).toHaveLength(2);
     await user.click(screen.getAllByRole("button", { name: "3" })[1]);
     await waitFor(() => expect(screen.getAllByText("Exibindo 21 a 25 de 25 body splash(es)")).toHaveLength(2));
-    expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(5);
+    expect(fractionTable().querySelectorAll("tbody tr")).toHaveLength(5);
     await user.type(screen.getByPlaceholderText("Buscar por nome do body splash..."), "Lavanda");
     await waitFor(() => expect(screen.getAllByText("Exibindo 1 a 1 de 1 body splash(es)")).toHaveLength(2));
   });
@@ -139,11 +149,11 @@ describe("BodySplash: caracterizacao do catalogo", () => {
     await renderLoadedPage();
     const search = screen.getByPlaceholderText("Buscar por nome do body splash...");
     await user.type(search, "LAVANDA");
-    await waitFor(() => expect(screen.queryByRole("cell", { name: "Rosa & Baunilha" })).not.toBeInTheDocument());
+    await waitFor(() => expect(within(fractionTable()).queryByRole("cell", { name: "Rosa & Baunilha" })).not.toBeInTheDocument());
     expect(productRow("Lavanda & Ylang")).toBeInTheDocument();
     await user.clear(search);
     await user.type(search, "inexistente");
-    expect(await within(screen.getByRole("table")).findByText("Nenhum body splash cadastrado.")).toBeInTheDocument();
+    expect(await within(fractionTable()).findByText("Nenhum body splash cadastrado.")).toBeInTheDocument();
     await user.clear(search);
     await waitFor(() => expect(productRow("Flor de Laranjeira")).toBeInTheDocument());
     expect(productRow("Lavanda & Ylang")).toBeInTheDocument();
@@ -202,7 +212,7 @@ describe("BodySplash: caracterizacao do catalogo", () => {
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
     expect(within(productRow("Lavanda & Ylang")).getByRole("cell", { name: "R$ 9,50" })).toBeInTheDocument();
     expect(within(productRow("Lavanda & Ylang")).getByRole("cell", { name: "R$ 20,00" })).toBeInTheDocument();
-    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(4);
+    expect(within(fractionTable()).getAllByRole("row")).toHaveLength(4);
     expect(within(productRow("Rosa & Baunilha")).getByRole("cell", { name: "R$ 8,00" })).toBeInTheDocument();
   });
 
@@ -215,8 +225,38 @@ describe("BodySplash: caracterizacao do catalogo", () => {
     await user.click(within(productRow("Rosa & Baunilha")).getByRole("button", { name: "Excluir" }));
     await user.click(within(screen.getByRole("dialog", { name: "Excluir Body Splash" })).getByRole("button", { name: "Excluir" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("cell", { name: "Rosa & Baunilha" })).not.toBeInTheDocument();
+    expect(within(fractionTable()).queryByRole("cell", { name: "Rosa & Baunilha" })).not.toBeInTheDocument();
     expect(productRow("Lavanda & Ylang")).toBeInTheDocument();
     expect(productRow("Flor de Laranjeira")).toBeInTheDocument();
+  });
+
+  it("lista Body Splash inteiro sem precos por frasco e permite editar e excluir", async () => {
+    const wholeOnly = { id: 9, nome: "Coco Inteiro", categoriaId: 1, categoriaNome: "Amadeirados", estoqueAtual: 5, precoVenda: 89.9 };
+    fetchBodySplashCatalogMock.mockResolvedValue({
+      page: { content: initialItems.map(item => ({ ...item })), number: 0, totalElements: initialItems.length, totalPages: 1 },
+      productOptions: [...productOptions, wholeOnly],
+    });
+    updateBodySplashStockItemMock.mockResolvedValue({ ...wholeOnly, nome: "Coco Inteiro 200ml" });
+    removeBodySplashStockItemMock.mockResolvedValue(9);
+    const user = userEvent.setup();
+    await renderLoadedPage();
+
+    const wholeTable = within(within(screen.getByRole("region", { name: "Body Splash inteiros" })).getByRole("table"));
+    expect(wholeTable.getByText("Coco Inteiro")).toBeInTheDocument();
+    expect(wholeTable.getByText("Amadeirados")).toBeInTheDocument();
+    expect(within(fractionTable()).queryByText("Coco Inteiro")).not.toBeInTheDocument();
+
+    await user.click(wholeTable.getByRole("button", { name: "Editar Body Splash inteiro Coco Inteiro" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Editar Body Splash inteiro" }));
+    expect(dialog.getByLabelText("Nome")).toHaveValue("Coco Inteiro");
+    await user.clear(dialog.getByLabelText("Nome"));
+    await user.type(dialog.getByLabelText("Nome"), "Coco Inteiro 200ml");
+    await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
+    expect(updateBodySplashStockItemMock).toHaveBeenCalledWith(9, expect.objectContaining({ nome: "Coco Inteiro 200ml", categoriaId: "1", estoqueAtual: "5" }));
+
+    await user.click(wholeTable.getByRole("button", { name: "Excluir Body Splash inteiro Coco Inteiro" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Excluir Body Splash inteiro" })).getByRole("button", { name: "Excluir" }));
+    expect(removeBodySplashStockItemMock).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
