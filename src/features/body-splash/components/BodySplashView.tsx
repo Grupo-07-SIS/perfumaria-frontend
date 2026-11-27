@@ -118,7 +118,7 @@ export function BodySplashView({
         </div>
       </PeractCard>
 
-      <BodySplashStockList canManage={canManagePrices} fmt={fmt} items={stockItems} onDelete={setDeleteStockItem} onEdit={setEditStockItem} />
+      <BodySplashStockList canManage={canManagePrices} fmt={fmt} items={stockItems} onDelete={setDeleteStockItem} onEdit={setEditStockItem} searchTerm={normalizedSearch} />
 
       <BodySplashSectionHeader description="Preços por volumetria (10ml, 15ml, 20ml, 25ml e 30ml) vinculados a um Body Splash do estoque." tag={<PeractTag icon={<Droplets size={10} />} type="accent">Fracionado</PeractTag>}>
         Frascos fracionados

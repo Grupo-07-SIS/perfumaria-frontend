@@ -89,12 +89,12 @@ describe("useBodySplashFacade", () => {
     const { result } = renderHook(() => useBodySplashFacade());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     await act(async () => { await result.current.setCurrentPage(3); });
-    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "", page: 2, size: 10 });
-    expect(result.current).toMatchObject({ currentPage: 3, totalPages: 3, totalElements: 21, firstItem: 21, lastItem: 21 });
+    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "", page: 2, size: 5 });
+    expect(result.current).toMatchObject({ currentPage: 3, totalPages: 3, totalElements: 21, firstItem: 11, lastItem: 11 });
     act(() => result.current.setSearch("Rosa"));
     await act(async () => { await result.current.submitSearch(); });
     expect(result.current.currentPage).toBe(1);
-    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Rosa", page: 0, size: 10 });
+    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Rosa", page: 0, size: 5 });
   });
 
   beforeEach(() => {
@@ -113,6 +113,7 @@ describe("useBodySplashFacade", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(fetchBodySplashCatalogMock).toHaveBeenCalledTimes(1);
+    expect(fetchBodySplashCatalogMock).toHaveBeenCalledWith({ page: 0, size: 5 });
     expect(result.current.items).toEqual([original]);
     expect(result.current.productOptions).toEqual(productOptions);
     expect(result.current.error).toBe("");
@@ -121,8 +122,8 @@ describe("useBodySplashFacade", () => {
   });
 
   it("volta a pagina anterior ao excluir o unico item da ultima pagina", async () => {
-    let records = [...Array.from({ length: 10 }, (_, index) => ({ ...original, id: index + 100 })), created];
-    fetchBodySplashCatalogMock.mockImplementation(async ({ page = 0, size = 10 } = {}) => ({
+    let records = [...Array.from({ length: 5 }, (_, index) => ({ ...original, id: index + 100 })), created];
+    fetchBodySplashCatalogMock.mockImplementation(async ({ page = 0, size = 5 } = {}) => ({
       page: { content: records.slice(page * size, (page + 1) * size), number: page, totalElements: records.length, totalPages: Math.ceil(records.length / size) }, productOptions,
     }));
     removeBodySplashMock.mockImplementation(async item => {
@@ -134,8 +135,28 @@ describe("useBodySplashFacade", () => {
     await act(async () => { await result.current.setCurrentPage(2); });
     act(() => result.current.setDeleteItem(created));
     await act(async () => { await result.current.confirmDelete(); });
-    expect(result.current).toMatchObject({ currentPage: 1, totalPages: 1, totalElements: 10, firstItem: 1, lastItem: 10 });
-    expect(result.current.filtered).toHaveLength(10);
+    expect(result.current).toMatchObject({ currentPage: 1, totalPages: 1, totalElements: 5, firstItem: 1, lastItem: 5 });
+    expect(result.current.filtered).toHaveLength(5);
+  });
+
+  it("volta a ultima pagina existente quando a pagina atual fica vazia apos excluir", async () => {
+    let records = Array.from({ length: 6 }, (_, index) => ({ ...original, id: index + 100 }));
+    fetchBodySplashCatalogMock.mockImplementation(async ({ page = 0, size = 5 } = {}) => ({
+      page: { content: records.slice(page * size, (page + 1) * size), number: page, totalElements: records.length, totalPages: Math.ceil(records.length / size) }, productOptions,
+    }));
+    const { result } = renderHook(() => useBodySplashFacade());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => { await result.current.setCurrentPage(2); });
+    expect(result.current.filtered).toHaveLength(1);
+
+    // Outro usuario remove o ultimo item: o total local fica defasado em relacao ao backend.
+    records = records.slice(0, 5);
+    removeBodySplashMock.mockResolvedValue(105);
+    act(() => result.current.setDeleteItem({ ...original, id: 105 }));
+    await act(async () => { await result.current.confirmDelete(); });
+
+    expect(result.current).toMatchObject({ currentPage: 1, totalPages: 1, totalElements: 5, firstItem: 1, lastItem: 5 });
+    expect(result.current.filtered).toHaveLength(5);
   });
 
   it("shows category option failures without hiding prices on mount or search", async () => {
@@ -167,6 +188,7 @@ describe("useBodySplashFacade", () => {
 
     expect(result.current.filtered).toEqual([original]);
     expect(fetchBodySplashCatalogMock).toHaveBeenCalledTimes(1);
+    expect(fetchBodySplashCatalogMock).toHaveBeenCalledWith({ page: 0, size: 5 });
   });
 
   it("replaces the current results with the reconciled backend response on search submit", async () => {
@@ -185,7 +207,7 @@ describe("useBodySplashFacade", () => {
     act(() => result.current.setSearch("Rosa"));
     await act(async () => result.current.submitSearch());
 
-    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Rosa", page: 0, size: 10 });
+    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Rosa", page: 0, size: 5 });
     expect(result.current.filtered).toEqual([created]);
     expect(result.current.productOptions).toEqual(productOptions);
   });
@@ -207,7 +229,7 @@ describe("useBodySplashFacade", () => {
 
     await waitFor(() => expect(result.current.filtered).toEqual([created]));
     expect(fetchBodySplashCatalogMock).toHaveBeenCalledTimes(2);
-    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Ro", page: 0, size: 10 });
+    expect(fetchBodySplashCatalogMock).toHaveBeenLastCalledWith({ busca: "Ro", page: 0, size: 5 });
   });
 
   it("ignores stale search responses that resolve after a newer search", async () => {
@@ -300,6 +322,7 @@ describe("useBodySplashFacade", () => {
     act(() => { deletePromise = result.current.confirmDelete(); });
     expect(result.current.items).toEqual([updated]);
     expect(result.current.deleteItem).toEqual(updated);
+    fetchBodySplashCatalogMock.mockResolvedValue({ page: { content: [], number: 0, totalElements: 0, totalPages: 0 }, productOptions });
     await act(async () => {
       resolveDelete(1);
       await deletePromise;

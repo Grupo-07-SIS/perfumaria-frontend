@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { Package, Pencil, Ruler, Trash2 } from "lucide-react";
-import { ACC } from "../config/body-splash.config";
+import { ACC, BODY_SPLASH_PAGE_SIZE } from "../config/body-splash.config";
 import { PeractButton, PeractButtonPrimitive } from "../../../shared/components/peract-button";
 import { PeractCard } from "../../../shared/components/peract-card";
+import { PeractPaginationFooter } from "../../../shared/components/peract-pagination";
 import { PeractTable, PeractTableCell, PeractTableRow } from "../../../shared/components/peract-table";
 import { PeractTag } from "../../../shared/components/peract-tag";
+import { usePagination } from "../../../shared/hooks/usePagination";
 import type { BodySplashProductOption } from "../models/body-splash.models";
 import { BodySplashSectionHeader } from "./BodySplashSectionHeader";
 
@@ -13,6 +16,7 @@ interface BodySplashStockListProps {
   items: BodySplashProductOption[];
   onDelete: (item: BodySplashProductOption) => void;
   onEdit: (item: BodySplashProductOption) => void;
+  searchTerm: string;
 }
 
 const EMPTY_MESSAGE = "Nenhum Body Splash inteiro cadastrado.";
@@ -27,7 +31,13 @@ function VolumeTag({ volume }: { volume?: number }) {
   return <PeractTag className="w-fit bg-blue-50 text-blue-600" icon={<Ruler size={10} />}>{volume}ml</PeractTag>;
 }
 
-export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit }: BodySplashStockListProps) {
+export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit, searchTerm }: BodySplashStockListProps) {
+  const { currentPage, setCurrentPage, totalPages, firstItem, lastItem, totalItems, paginatedItems } = usePagination(items, BODY_SPLASH_PAGE_SIZE);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+  const pagination = (className?: string) => <PeractPaginationFooter className={className} currentPage={currentPage} firstItem={firstItem} lastItem={lastItem} onPageChange={setCurrentPage} totalItems={totalItems} totalPages={totalPages}>frasco(s) inteiro(s)</PeractPaginationFooter>;
+
   const renderActions = (item: BodySplashProductOption) => canManage && <div className="flex items-center gap-1">
       <PeractButtonPrimitive aria-label={`Editar Body Splash inteiro ${item.nome}`} className="p-1.5 rounded-lg peract-font-color-muted transition-colors" onClick={() => onEdit(item)} onMouseEnter={event => highlightAction(event.currentTarget, true)} onMouseLeave={event => highlightAction(event.currentTarget, false)} size="plain" title="Editar" variant="plain">
         <Pencil size={15} />
@@ -43,7 +53,7 @@ export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit }:
       </BodySplashSectionHeader>
 
       <div className="hidden md:block">
-        <PeractTable data={items} emptyState={EMPTY_MESSAGE} header={[
+        <PeractTable data={paginatedItems} emptyState={EMPTY_MESSAGE} footer={pagination()} header={[
         { name: "Body Splash", value: "nome" },
         { name: "Marca", value: "marca" },
         { name: "Família olfativa", value: "categoriaNome" },
@@ -70,7 +80,7 @@ export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit }:
       </div>
 
       <div className="flex flex-col gap-3 md:hidden">
-        {items.length === 0 ? <PeractCard className="py-12 text-center text-sm peract-font-color-muted">{EMPTY_MESSAGE}</PeractCard> : items.map(item => <PeractCard key={item.id} className="p-4 shadow-sm">
+        {items.length === 0 ? <PeractCard className="py-12 text-center text-sm peract-font-color-muted">{EMPTY_MESSAGE}</PeractCard> : paginatedItems.map(item => <PeractCard key={item.id} className="p-4 shadow-sm">
             <div className="mb-2 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium peract-font-color-default" title={item.nome}>{item.nome}</p>
@@ -87,6 +97,7 @@ export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit }:
                 <PeractButton action={() => onDelete(item)} aria-label={`Excluir Body Splash inteiro ${item.nome}`} className="border-red-200 text-red-600 hover:bg-red-50" size="sm" theme="secondary"><Trash2 size={13} /></PeractButton>
               </div>}
           </PeractCard>)}
+        {pagination()}
       </div>
     </section>;
 }

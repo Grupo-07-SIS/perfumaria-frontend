@@ -126,15 +126,15 @@ describe("BodySplash: caracterizacao do catalogo", () => {
 
   it("pagina no servidor com controles iguais no desktop e mobile", async () => {
     const records = Array.from({ length: 25 }, (_, index) => ({ ...initialItems[0], id: index + 100, produto: index === 0 ? "Lavanda & Ylang" : `Body paginado ${index + 1}` }));
-    fetchBodySplashCatalogMock.mockImplementation(async ({ page = 0, size = 10, busca = "" } = {}) => {
+    fetchBodySplashCatalogMock.mockImplementation(async ({ page = 0, size = 5, busca = "" } = {}) => {
       const filtered = records.filter(item => item.produto.toLowerCase().includes(busca.toLowerCase()));
       return { page: { content: filtered.slice(page * size, (page + 1) * size), number: page, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size) }, productOptions };
     });
     const user = userEvent.setup();
     await renderLoadedPage();
-    expect(screen.getAllByText("Exibindo 1 a 10 de 25 body splash(es)")).toHaveLength(2);
+    expect(screen.getAllByText("Exibindo 1 a 5 de 25 body splash(es)")).toHaveLength(2);
     await user.click(screen.getAllByRole("button", { name: "3" })[1]);
-    await waitFor(() => expect(screen.getAllByText("Exibindo 21 a 25 de 25 body splash(es)")).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText("Exibindo 11 a 15 de 25 body splash(es)")).toHaveLength(2));
     expect(fractionTable().querySelectorAll("tbody tr")).toHaveLength(5);
     await user.type(screen.getByPlaceholderText("Buscar por nome do body splash..."), "Lavanda");
     await waitFor(() => expect(screen.getAllByText("Exibindo 1 a 1 de 1 body splash(es)")).toHaveLength(2));
@@ -217,6 +217,14 @@ describe("BodySplash: caracterizacao do catalogo", () => {
   });
 
   it("exige confirmacao para excluir e mantem os demais produtos", async () => {
+    let records = initialItems.map(item => ({ ...item }));
+    fetchBodySplashCatalogMock.mockImplementation(async () => ({
+      page: { content: records, number: 0, totalElements: records.length, totalPages: 1 }, productOptions,
+    }));
+    removeBodySplashMock.mockImplementation(async (item: BodySplashItem) => {
+      records = records.filter(record => record.id !== item.id);
+      return item.id;
+    });
     const user = userEvent.setup();
     await renderLoadedPage();
     await user.click(within(productRow("Rosa & Baunilha")).getByRole("button", { name: "Excluir" }));
@@ -228,6 +236,30 @@ describe("BodySplash: caracterizacao do catalogo", () => {
     expect(within(fractionTable()).queryByRole("cell", { name: "Rosa & Baunilha" })).not.toBeInTheDocument();
     expect(productRow("Lavanda & Ylang")).toBeInTheDocument();
     expect(productRow("Flor de Laranjeira")).toBeInTheDocument();
+  });
+
+  it("pagina os frascos inteiros a cada 5 registros e volta ao inicio ao buscar", async () => {
+    const wholeItems = Array.from({ length: 7 }, (_, index) => ({ id: 200 + index, nome: `Inteiro ${index + 1}`, precoVenda: 50, estoqueAtual: 1 }));
+    fetchBodySplashCatalogMock.mockResolvedValue({
+      page: { content: initialItems.map(item => ({ ...item })), number: 0, totalElements: initialItems.length, totalPages: 1 },
+      productOptions: wholeItems,
+    });
+    const user = userEvent.setup();
+    await renderLoadedPage();
+    const region = within(screen.getByRole("region", { name: "Body Splash inteiros" }));
+    const wholeTable = () => within(region.getByRole("table"));
+
+    expect(region.getAllByText("Exibindo 1 a 5 de 7 frasco(s) inteiro(s)")).toHaveLength(2);
+    expect(wholeTable().getByText("Inteiro 5")).toBeInTheDocument();
+    expect(wholeTable().queryByText("Inteiro 6")).not.toBeInTheDocument();
+
+    await user.click(region.getAllByRole("button", { name: "2" })[0]);
+    expect(region.getAllByText("Exibindo 6 a 7 de 7 frasco(s) inteiro(s)")).toHaveLength(2);
+    expect(wholeTable().getByText("Inteiro 7")).toBeInTheDocument();
+    expect(wholeTable().queryByText("Inteiro 1")).not.toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText("Buscar por nome do body splash..."), "Inteiro");
+    await waitFor(() => expect(region.getAllByText("Exibindo 1 a 5 de 7 frasco(s) inteiro(s)")).toHaveLength(2));
   });
 
   it("lista Body Splash inteiro sem precos por frasco e permite editar e excluir", async () => {

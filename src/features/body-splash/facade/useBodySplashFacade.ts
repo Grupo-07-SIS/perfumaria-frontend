@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { actionToast } from "../../../shared/services/action-toast";
 import { useApp } from "../../../core/store/AppContext";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
-import { DEFAULT_PAGE_SIZE } from "../../../shared/hooks/usePagination";
+import { BODY_SPLASH_PAGE_SIZE } from "../config/body-splash.config";
 import type { BodySplashCategoryOption, BodySplashItem, BodySplashModalFormValues, BodySplashNewProductForm, BodySplashProductOption } from "../models/body-splash.models";
 import { createBodySplash, createBodySplashStockItem, fetchBodySplashCatalog, fetchBodySplashCategories, removeBodySplash, removeBodySplashStockItem, updateBodySplash, updateBodySplashStockItem } from "../services/body-splash.service";
 
@@ -37,7 +37,7 @@ export function useBodySplashFacade() {
         if (isMounted) setError("Não foi possível carregar as famílias olfativas.");
       });
     const currentRequestId = ++requestId.current;
-    fetchBodySplashCatalog()
+    fetchBodySplashCatalog({ page: 0, size: BODY_SPLASH_PAGE_SIZE })
       .then(catalog => {
         if (currentRequestId !== requestId.current) return;
         setItems(catalog.page.content);
@@ -64,8 +64,14 @@ export function useBodySplashFacade() {
     setIsLoading(true);
     setError("");
     try {
-      const catalog = await fetchBodySplashCatalog({ busca, page: page - 1, size: DEFAULT_PAGE_SIZE });
+      const catalog = await fetchBodySplashCatalog({ busca, page: page - 1, size: BODY_SPLASH_PAGE_SIZE });
       if (currentRequestId !== requestId.current) return;
+      const lastPage = Math.max(1, catalog.page.totalPages);
+      // A pagina pode ficar vazia apos uma exclusao: recua para a ultima pagina existente.
+      if (catalog.page.content.length === 0 && page > lastPage) {
+        await loadPage(lastPage, busca);
+        return;
+      }
       setItems(catalog.page.content);
       setCurrentPageState(page);
       setTotalElements(catalog.page.totalElements);
@@ -104,10 +110,10 @@ export function useBodySplashFacade() {
         setItems(prev => prev.map(item => item.id === saved.id ? saved : item));
       } else {
         const saved = await createBodySplash(values);
-        setItems(prev => [...prev, saved].slice(0, DEFAULT_PAGE_SIZE));
+        setItems(prev => [...prev, saved].slice(0, BODY_SPLASH_PAGE_SIZE));
         setTotalElements(totalElements + 1);
-        setTotalPages(Math.max(1, Math.ceil((totalElements + 1) / DEFAULT_PAGE_SIZE)));
-        if (totalElements >= DEFAULT_PAGE_SIZE || submittedSearch) await loadPage(1, submittedSearch);
+        setTotalPages(Math.max(1, Math.ceil((totalElements + 1) / BODY_SPLASH_PAGE_SIZE)));
+        if (totalElements >= BODY_SPLASH_PAGE_SIZE || submittedSearch) await loadPage(1, submittedSearch);
       }
       setEditItem(null);
       setShowModal(false);
@@ -139,7 +145,7 @@ export function useBodySplashFacade() {
       return;
     }
     try {
-      const catalog = await fetchBodySplashCatalog({ page: currentPage - 1, size: DEFAULT_PAGE_SIZE });
+      const catalog = await fetchBodySplashCatalog({ page: currentPage - 1, size: BODY_SPLASH_PAGE_SIZE });
       setProductOptions(catalog.productOptions);
       setError(catalog.productOptionsError ?? "");
     } catch {
@@ -166,19 +172,15 @@ export function useBodySplashFacade() {
     if (!deleteItem) return;
     setError("");
     try {
-      const deletedId = await removeBodySplash(deleteItem);
-      setItems(prev => prev.filter(item => item.id !== deletedId));
-      const remaining = Math.max(0, totalElements - 1);
-      const remainingPages = Math.max(1, Math.ceil(remaining / DEFAULT_PAGE_SIZE));
-      setTotalElements(remaining);
-      setTotalPages(remainingPages);
-      if (totalElements > DEFAULT_PAGE_SIZE || submittedSearch) await loadPage(Math.min(currentPage, remainingPages), submittedSearch);
-      setDeleteItem(null);
-      actionToast.success("Body Splash excluído com sucesso!", "A lista de Body Splash foi atualizada.");
+      await removeBodySplash(deleteItem);
     } catch {
       setError("Não foi possível excluir o Body Splash.");
       actionToast.error("Não foi possível excluir o Body Splash.");
+      return;
     }
+    setDeleteItem(null);
+    actionToast.success("Body Splash excluído com sucesso!", "A lista de Body Splash foi atualizada.");
+    await loadPage(currentPage, submittedSearch);
   };
   return {
     canManagePrices: currentUser?.cargo === "Administrador",
@@ -208,8 +210,8 @@ export function useBodySplashFacade() {
     setCurrentPage,
     totalElements,
     totalPages,
-    firstItem: filtered.length === 0 ? 0 : (currentPage - 1) * DEFAULT_PAGE_SIZE + 1,
-    lastItem: Math.min((currentPage - 1) * DEFAULT_PAGE_SIZE + filtered.length, totalElements),
+    firstItem: filtered.length === 0 ? 0 : (currentPage - 1) * BODY_SPLASH_PAGE_SIZE + 1,
+    lastItem: Math.min((currentPage - 1) * BODY_SPLASH_PAGE_SIZE + filtered.length, totalElements),
     handleSave,
     handleCreateProduct,
     fmt,
