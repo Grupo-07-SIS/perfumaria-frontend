@@ -20,7 +20,16 @@ export function toBodySplashModel(dto: BodySplashResponseDto, produtoId?: number
 }
 
 export function toBodySplashProductOption(dto: BodySplashProductDto): BodySplashProductOption {
-  return { id: dto.id, nome: dto.nome };
+  return {
+    id: dto.id,
+    nome: dto.nome,
+    categoriaId: dto.fkCategoria,
+    categoriaNome: dto.categoriaNome,
+    estoqueAtual: dto.estoqueAtual,
+    marca: dto.marca ?? undefined,
+    precoVenda: dto.precoVenda,
+    volume: dto.volume ?? undefined,
+  };
 }
 
 export function toBodySplashRequestDto(values: BodySplashModalFormValues): BodySplashRequestDto {

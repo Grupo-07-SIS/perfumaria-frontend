@@ -1,10 +1,13 @@
 import type { useBodySplashFacade } from "../facade/useBodySplashFacade";
 import { BodySplashModal } from "./BodySplashModal";
 import { BodySplashProductModal } from "./BodySplashProductModal";
+import { BodySplashSectionHeader } from "./BodySplashSectionHeader";
+import { BodySplashStockList } from "./BodySplashStockList";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { PeractButtonPrimitive } from "../../../shared/components/peract-button";
-import { exportCSV } from "../services/body-splash.service";
-import { Download, Plus, Sparkles, Search, Pencil, Trash2 } from "lucide-react";
+import { PeractTag } from "../../../shared/components/peract-tag";
+import { exportCSV, toStockItemForm } from "../services/body-splash.service";
+import { Download, Droplets, Plus, Sparkles, Search, Pencil, Trash2 } from "lucide-react";
 
 /* ─── Brand accent ─── */
 
@@ -32,6 +35,11 @@ export function BodySplashView({
   setEditItem,
   deleteItem,
   setDeleteItem,
+  editStockItem,
+  setEditStockItem,
+  deleteStockItem,
+  setDeleteStockItem,
+  confirmDeleteStockItem,
   search,
   setSearch,
   submitSearch,
@@ -47,19 +55,28 @@ export function BodySplashView({
   firstItem,
   lastItem,
 }: ReturnType<typeof useBodySplashFacade> & { canManagePrices: boolean }) {
+  const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
+  const stockItems = normalizedSearch
+    ? productOptions.filter(item => item.nome.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
+    : productOptions;
+  const closeStockModal = () => {
+    setShowProductModal(false);
+    setEditStockItem(null);
+  };
   return <div className="p-4 lg:p-6 max-w-[1400px] mx-auto">
       {canManagePrices && (showModal || editItem) && <BodySplashModal onClose={() => {
       setShowModal(false);
       setEditItem(null);
     }} onSave={handleSave} productOptions={productOptions} edit={editItem ?? undefined} />}
-    {canManagePrices && showProductModal && <BodySplashProductModal categories={categories} onClose={() => setShowProductModal(false)} onSave={handleCreateProduct} />}
+    {canManagePrices && (showProductModal || editStockItem) && <BodySplashProductModal key={editStockItem?.id ?? "novo"} categories={categories} initialValues={editStockItem ? toStockItemForm(editStockItem) : undefined} onClose={closeStockModal} onSave={handleCreateProduct} />}
       {canManagePrices && deleteItem && <DeleteConfirm nome={deleteItem.produto} onClose={() => setDeleteItem(null)} onConfirm={confirmDelete} />}
+      {canManagePrices && deleteStockItem && <DeleteConfirm nome={deleteStockItem.nome} title="Excluir Body Splash inteiro" warning="Se este item tiver preços por frasco, eles também serão removidos." onClose={() => setDeleteStockItem(null)} onConfirm={confirmDeleteStockItem} />}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h1 data-tour="tour-body-splash-header" className="peract-font-color-default">Body Splash</h1>
-          <p className="text-xs peract-font-color-muted mt-0.5">Precificação de frascos de body splash por volumetria</p>
+          <p className="text-xs peract-font-color-muted mt-0.5">Estoque de frascos inteiros e precificação fracionada por volumetria</p>
         </div>
         <div className="flex items-center gap-2 self-start flex-wrap">
           <PeractButtonPrimitive onClick={() => exportCSV(filtered)} className="flex items-center gap-2 px-4 py-2 rounded-lg border peract-border-color text-sm text-gray-700 hover:bg-gray-50 transition-colors" variant="plain" size="plain">
@@ -81,9 +98,9 @@ export function BodySplashView({
     }}>
         <Sparkles size={15} className="mt-0.5 shrink-0 peract-font-color-accent" />
         <div>
-          <p className="text-sm font-medium peract-font-color-default">Tabela de Frascos — Body Splash</p>
+          <p className="text-sm font-medium peract-font-color-default">Estoque e frascos — Body Splash</p>
           <p className="text-xs peract-font-color-muted mt-0.5">
-            Gerencie os preços por volumetria (10ml, 15ml, 20ml, 25ml e 30ml) de cada produto Body Splash. Cada produto deve ser vinculado a um body splash base do catálogo.
+            Cadastre o Body Splash inteiro em "Novo Body Splash". Para vender por frasco, use "Cadastrar preços" e vincule o item a preços de 10ml a 30ml.
           </p>
         </div>
       </div>
@@ -101,15 +118,19 @@ export function BodySplashView({
         </div>
       </PeractCard>
 
+      <BodySplashStockList canManage={canManagePrices} fmt={fmt} items={stockItems} onDelete={setDeleteStockItem} onEdit={setEditStockItem} searchTerm={normalizedSearch} />
+
+      <BodySplashSectionHeader description="Preços por volumetria (10ml, 15ml, 20ml, 25ml e 30ml) vinculados a um Body Splash do estoque." tag={<PeractTag icon={<Droplets size={10} />} type="accent">Fracionado</PeractTag>}>
+        Frascos fracionados
+      </BodySplashSectionHeader>
+
       <div data-tour="tour-body-splash-table">
       {/* Table desktop */}
       <PeractCard className="hidden md:block peract-bg-card rounded-xl border peract-border-color shadow-sm">
         <div className="overflow-auto max-h-[520px]">
-          <PeractTableRoot className="w-full">
+          <PeractTableRoot aria-label="Body Splash fracionados" className="w-full">
             <PeractTableHeader className="sticky top-0 z-10">
-              <PeractTableRow style={{
-              background: "#fafaf9"
-            }}>
+              <PeractTableRow className="peract-bg-secondary">
                 {["Body Splash Vinculado", "Frasco 10ml", "Frasco 15ml", "Frasco 20ml", "Frasco 25ml", "Frasco 30ml", "Ações"].map(h => <PeractTableHead key={h} className="text-left px-4 py-3 text-xs font-medium peract-font-color-muted whitespace-nowrap">{h}</PeractTableHead>)}
               </PeractTableRow>
             </PeractTableHeader>

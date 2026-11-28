@@ -2,6 +2,7 @@ import { apiClient } from "../../../core/services/http-client";
 import { formatPaymentLabel } from "../../../shared/utils/payment";
 import type {
   CategoryDistributionResponseDto,
+  ProductTypeDistributionResponseDto,
   CriticalStockResponseDto,
   DashboardData,
   DashboardPeriodData,
@@ -60,7 +61,7 @@ async function readSalesByChannel(range: DashboardPeriodData): Promise<Dashboard
   return data;
 }
 
-export type DashboardSection = "topProducts" | "criticalProducts" | "categoryData" | "temporalSeries" | "salesOverview" | "customerCount" | "recentSales";
+export type DashboardSection = "topProducts" | "criticalProducts" | "categoryData" | "productTypeData" | "temporalSeries" | "salesOverview" | "customerCount" | "recentSales";
 
 function getAggregation(period: Period, range: DashboardPeriodData, isCustomRange: boolean) {
   if (!isCustomRange) return period === "diario" ? "HORA" : period === "semestre" ? "MES" : "DIA";
@@ -157,11 +158,12 @@ export const dashboardRepository = {
   async listDashboardData(period: Period, customRange?: DashboardPeriodData): Promise<DashboardDataResult> {
     const dateRange = customRange ?? getDashboardPeriodData(period);
     const agrupamento = getAggregation(period, dateRange, customRange !== undefined);
-    const [topResult, stockResult, categoriesResult, timeSeriesResult] = await Promise.allSettled([
+    const [topResult, stockResult, categoriesResult, timeSeriesResult, productTypesResult] = await Promise.allSettled([
       apiClient.get<TopProductsResponseDto>("/dashboard/top-produtos", { params: dateRange }),
       apiClient.get<CriticalStockResponseDto>("/dashboard/estoque-critico"),
       apiClient.get<CategoryDistributionResponseDto>("/dashboard/distribuicao-categorias", { params: dateRange }),
       apiClient.get<DashboardTimeSeriesResponseDto>("/dashboard/series-temporais", { params: { ...dateRange, agrupamento } }),
+      apiClient.get<ProductTypeDistributionResponseDto>("/dashboard/distribuicao-tipos-produto", { params: dateRange }),
     ]);
 
     return {
@@ -182,6 +184,10 @@ export const dashboardRepository = {
         categoria: category.categoria,
         receita: category.valor,
       })) : [],
+      productTypeData: productTypesResult.status === "fulfilled" ? productTypesResult.value.data.tipos.map(type => ({
+        tipo: type.rotulo,
+        receita: Number(type.valor),
+      })) : [],
       },
       chartData: timeSeriesResult.status === "fulfilled" ? timeSeriesResult.value.data.periodos.map(point => ({
         label: point.rotulo,
@@ -192,6 +198,7 @@ export const dashboardRepository = {
         ...(topResult.status === "rejected" ? ["topProducts" as const] : []),
         ...(stockResult.status === "rejected" ? ["criticalProducts" as const] : []),
         ...(categoriesResult.status === "rejected" ? ["categoryData" as const] : []),
+        ...(productTypesResult.status === "rejected" ? ["productTypeData" as const] : []),
         ...(timeSeriesResult.status === "rejected" ? ["temporalSeries" as const] : []),
       ],
     };

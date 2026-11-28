@@ -99,6 +99,17 @@ describe("bodySplashRepository", () => {
     expect(apiClientPostMock).toHaveBeenCalledWith("/produtos", request);
   });
 
+  it("updates and deletes the whole Body Splash stock item through the products API", async () => {
+    const request = { estoqueAtual: 3, fkCategoria: 2, nome: "Coco Inteiro", precoVenda: 79.9, tipoProduto: "BODY_SPLASH" as const };
+    apiClientPutMock.mockResolvedValue({ data: { id: 9, nome: "Coco Inteiro" } });
+    apiClientDeleteMock.mockResolvedValue({ data: undefined });
+
+    await expect(bodySplashRepository.updateProduct(9, request)).resolves.toEqual({ id: 9, nome: "Coco Inteiro" });
+    await expect(bodySplashRepository.deleteProduct(9)).resolves.toBeUndefined();
+    expect(apiClientPutMock).toHaveBeenCalledWith("/produtos/9", request);
+    expect(apiClientDeleteMock).toHaveBeenCalledWith("/produtos/9");
+  });
+
   it("creates, updates and deletes with the flat OpenAPI payload", async () => {
     const response = { id: 11, produtoNome: "Lavanda & Ylang", ...payload };
     const { produtoId: _omittedProdutoId, ...responseWithoutProdutoId } = response;

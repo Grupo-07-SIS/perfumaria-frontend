@@ -11,6 +11,12 @@ export interface BodySplashItem {
 export interface BodySplashProductOption {
   id: number;
   nome: string;
+  categoriaId?: number;
+  categoriaNome?: string;
+  estoqueAtual?: number;
+  marca?: string;
+  precoVenda?: number;
+  volume?: number;
 }
 
 export interface BodySplashCategoryOption {

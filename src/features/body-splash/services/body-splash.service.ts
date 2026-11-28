@@ -1,6 +1,6 @@
-import type { BodySplashModalFormValues, BodySplashItem, BodySplashNewProductForm, BodySplashCategoryOption } from "../models/body-splash.models";
+import type { BodySplashModalFormValues, BodySplashItem, BodySplashNewProductForm, BodySplashCategoryOption, BodySplashProductOption } from "../models/body-splash.models";
 import { VOLUMES } from "../config/body-splash.config";
-import { bodySplashRepository } from "../repository/body-splash.repository";
+import { bodySplashRepository, type CreateBodySplashProductDto } from "../repository/body-splash.repository";
 import { toBodySplashModel, toBodySplashProductOption, toBodySplashRequestDto } from "../repository/mapper/body-splash.mapper";
 import { serializeCsv } from "../../../shared/utils/csv";
 
@@ -53,10 +53,10 @@ export async function fetchBodySplashCategories(): Promise<BodySplashCategoryOpt
     .sort((left, right) => left.nome.localeCompare(right.nome, "pt-BR"));
 }
 
-export async function createBodySplashStockItem(values: BodySplashNewProductForm) {
+function toStockItemRequest(values: BodySplashNewProductForm): CreateBodySplashProductDto {
   const precoVenda = Number(values.precoVenda.replace(",", "."));
   const volume = values.volume.trim() ? Number(values.volume.replace(",", ".")) : undefined;
-  return bodySplashRepository.createProduct({
+  return {
     estoqueAtual: Number(values.estoqueAtual),
     fkCategoria: Number(values.categoriaId),
     marca: values.marca.trim() || undefined,
@@ -65,7 +65,31 @@ export async function createBodySplashStockItem(values: BodySplashNewProductForm
     precoVenda,
     tipoProduto: "BODY_SPLASH",
     volume,
-  });
+  };
+}
+
+export function toStockItemForm(item: BodySplashProductOption): BodySplashNewProductForm {
+  return {
+    categoriaId: item.categoriaId === undefined ? "" : String(item.categoriaId),
+    estoqueAtual: String(item.estoqueAtual ?? 0),
+    marca: item.marca ?? "",
+    nome: item.nome,
+    precoVenda: item.precoVenda === undefined ? "" : String(item.precoVenda),
+    volume: item.volume === undefined ? "" : String(item.volume),
+  };
+}
+
+export async function createBodySplashStockItem(values: BodySplashNewProductForm) {
+  return bodySplashRepository.createProduct(toStockItemRequest(values));
+}
+
+export async function updateBodySplashStockItem(id: number, values: BodySplashNewProductForm) {
+  return bodySplashRepository.updateProduct(id, toStockItemRequest(values));
+}
+
+export async function removeBodySplashStockItem(item: BodySplashProductOption) {
+  await bodySplashRepository.deleteProduct(item.id);
+  return item.id;
 }
 
 export async function createBodySplash(values: BodySplashModalFormValues) {
