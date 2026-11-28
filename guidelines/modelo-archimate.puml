@@ -1,0 +1,82 @@
+@startuml
+!include <archimate/Archimate>
+title Perfumaria - Visão em camadas (ArchiMate 3.1)
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "Negócio" {
+  Business_Role(funcionario, "Funcionário")
+  Business_Role(administrador, "Administrador")
+
+  Business_Process(acesso, "Acessar e gerenciar\nconta pessoal")
+  Business_Process(venda, "Registrar venda")
+  Business_Process(pedido, "Tratar pedidos online")
+  Business_Process(fracionados, "Gerenciar decants\ne body splash")
+  Business_Process(estoque, "Gerenciar produtos,\ncategorias e estoque")
+  Business_Process(pessoas, "Gerenciar pessoas e\nconfigurações de estoque")
+  Business_Process(analise, "Analisar histórico\ne indicadores")
+}
+
+package "Aplicação" {
+  Application_Service(sacesso, "Acesso e conta")
+  Application_Service(svenda, "Registro de vendas")
+  Application_Service(spedido, "Gestão de pedidos online")
+  Application_Service(sfracionados, "Gestão de fracionados")
+  Application_Service(sestoque, "Gestão de catálogo\ne estoque")
+  Application_Service(spessoas, "Gestão de pessoas\ne configurações")
+  Application_Service(sanalise, "Histórico e indicadores")
+
+  Application_Component(frontend, "Aplicação web\nPerfumaria")
+  Application_Service(api, "Operações da API\nda perfumaria")
+  Application_Component(backend, "Backend da perfumaria")
+  Application_Service(cep, "Consulta de CEP")
+  Application_Component(viacep, "ViaCEP")
+}
+
+package "Tecnologia" {
+  Technology_Service(execucao, "Execução da\naplicação web")
+  Technology_SystemSoftware(navegador, "Navegador web")
+}
+
+Rel_Assignment_Down(funcionario, acesso, "")
+Rel_Assignment_Down(funcionario, venda, "")
+Rel_Assignment_Down(funcionario, pedido, "")
+Rel_Assignment_Down(funcionario, fracionados, "")
+Rel_Assignment_Down(administrador, acesso, "")
+Rel_Assignment_Down(administrador, venda, "")
+Rel_Assignment_Down(administrador, pedido, "")
+Rel_Assignment_Down(administrador, fracionados, "")
+Rel_Assignment_Down(administrador, estoque, "")
+Rel_Assignment_Down(administrador, pessoas, "")
+Rel_Assignment_Down(administrador, analise, "")
+
+Rel_Serving_Up(sacesso, acesso, "")
+Rel_Serving_Up(svenda, venda, "")
+Rel_Serving_Up(spedido, pedido, "")
+Rel_Serving_Up(sfracionados, fracionados, "")
+Rel_Serving_Up(sestoque, estoque, "")
+Rel_Serving_Up(spessoas, pessoas, "")
+Rel_Serving_Up(sanalise, analise, "")
+
+Rel_Realization_Up(frontend, sacesso, "")
+Rel_Realization_Up(frontend, svenda, "")
+Rel_Realization_Up(frontend, spedido, "")
+Rel_Realization_Up(frontend, sfracionados, "")
+Rel_Realization_Up(frontend, sestoque, "")
+Rel_Realization_Up(frontend, spessoas, "")
+Rel_Realization_Up(frontend, sanalise, "")
+Rel_Serving_Up(api, frontend, "")
+Rel_Realization_Up(backend, api, "")
+Rel_Serving_Up(cep, frontend, "")
+Rel_Realization_Up(viacep, cep, "")
+
+Rel_Serving_Up(execucao, frontend, "")
+Rel_Realization_Up(navegador, execucao, "")
+
+legend bottom
+  Relações: atribuição (responsabilidade), atendimento
+  (serviço ao consumidor) e realização (implementação).
+  Os agrupamentos delimitam as camadas, não a implantação.
+endlegend
+@enduml
