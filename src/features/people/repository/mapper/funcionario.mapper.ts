@@ -1,4 +1,4 @@
-import type { Funcionario, FuncionarioModalFormValues } from "../../models/people.models";
+import type { Funcionario, FuncionarioSaveValues } from "../../models/people.models";
 import type { FuncionarioRequestDto, FuncionarioResponseDto } from "../dto/funcionario.dto";
 
 const USER_TYPE_IDS = { Administrador: 1, Funcionário: 2 } as const;
@@ -13,7 +13,7 @@ export function toFuncionarioModel(dto: FuncionarioResponseDto): Funcionario {
   };
 }
 
-export function toFuncionarioRequestDto(values: Omit<FuncionarioModalFormValues, "confirmSenha">): FuncionarioRequestDto {
+export function toFuncionarioRequestDto(values: FuncionarioSaveValues): FuncionarioRequestDto {
   const request: FuncionarioRequestDto = {
     nome: values.nome,
     email: values.email,

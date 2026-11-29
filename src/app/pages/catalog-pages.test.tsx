@@ -97,11 +97,31 @@ describe("Catalog workflows", () => {
     const user = userEvent.setup();
     render(<Decants />);
     await screen.findByRole("cell", { name: "Chanel N°5" });
+    expect(screen.queryByRole("button", { name: /exportar tabela/i })).not.toBeInTheDocument();
     await user.type(screen.getByPlaceholderText("Buscar por perfume..."), "inexistente");
     await waitFor(() => expect(screen.queryByRole("cell", { name: "Chanel N°5" })).not.toBeInTheDocument());
     expect(screen.getAllByText(/Nenhum decant/i).length).toBeGreaterThan(0);
   });
 
+  it("keeps decant cents and zero prices identical in the table and mobile cards", async () => {
+    fetchDecantsMock.mockResolvedValue({ content: [{ ...chanelDecant, preco2ml: 49.9, preco3ml: 0 }], number: 0, totalElements: 1, totalPages: 1 });
+    render(<Decants />);
+    await screen.findByRole("cell", { name: "Chanel N°5" });
+    expect(screen.getAllByText("R$ 49,90")).toHaveLength(2);
+    expect(screen.getAllByText("R$ 0,00")).toHaveLength(2);
+    expect(screen.queryByText("R$50")).not.toBeInTheDocument();
+  });
+
+  it("keeps Body Splash cents identical in the table and mobile cards", async () => {
+    fetchBodySplashCatalogMock.mockResolvedValue({
+      page: { content: [{ ...bodySplashItems[0], preco10ml: 69.9 }], number: 0, totalElements: 1, totalPages: 1 },
+      productOptions: [{ id: 1, nome: "Lavanda & Ylang" }],
+    });
+    render(<BodySplash />);
+    await within(screen.getByRole("table", { name: "Body Splash fracionados" })).findByRole("cell", { name: "Lavanda & Ylang" });
+    expect(screen.getAllByText("R$ 69,90")).toHaveLength(2);
+    expect(screen.queryByText("R$70")).not.toBeInTheDocument();
+  });
   it("validates creation before saving a decant", async () => {
     const user = userEvent.setup();
     render(<Decants />);
@@ -129,11 +149,13 @@ describe("Catalog workflows", () => {
   it("filters body splash without changing the catalog", async () => {
     const user = userEvent.setup();
     render(<BodySplash />);
-    await screen.findByRole("cell", { name: "Lavanda & Ylang" });
+    const table = screen.getByRole("table", { name: "Body Splash fracionados" });
+    await within(table).findByRole("cell", { name: "Lavanda & Ylang" });
+    expect(screen.queryByRole("button", { name: /exportar tabela/i })).not.toBeInTheDocument();
     const search = screen.getByPlaceholderText("Buscar por nome do body splash...");
     await user.type(search, "inexistente");
     expect((await screen.findAllByText(/Nenhum body splash/i)).length).toBeGreaterThan(0);
     await user.clear(search);
-    await waitFor(() => expect(screen.getByRole("table").querySelectorAll("tbody tr").length).toBeGreaterThan(1));
+    await waitFor(() => expect(table.querySelectorAll("tbody tr").length).toBeGreaterThan(1));
   });
 });

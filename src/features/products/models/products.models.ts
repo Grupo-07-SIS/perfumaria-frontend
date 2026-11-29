@@ -1,7 +1,7 @@
 export type ProductStockStatus = "ok" | "critico" | "esgotado";
 
 export type ProductMeasure = "ML" | "L" | "G" | "UNIDADE";
-export type ProductType = "PERFUME" | "BODY_SPLASH" | "OUTRO";
+export type ProductType = "PERFUME" | "BODY_SPLASH";
 
 export type ProductStatusFilter = "todos" | ProductStockStatus;
 

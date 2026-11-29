@@ -29,7 +29,7 @@ const endereco = {
   cidade: "Sao Paulo",
   uf: "SP",
 };
-const values = { nome: "Ana Lima", telefone: "11999990000", email: "ana@example.test", endereco };
+const values = { nome: "Ana Lima", cpf: "52998224725", telefone: "11999990000", email: "ana@example.test", endereco };
 const response = { id: 17, ...values, status: 1, totalPedidos: 3 };
 const model = { id: 17, ...values, ativo: true, totalPedidos: 3 };
 

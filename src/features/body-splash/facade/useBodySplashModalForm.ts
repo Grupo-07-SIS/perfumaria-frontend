@@ -4,10 +4,9 @@ import type { BodySplashModalFormValues, ModalProps } from "../models/body-splas
 import { useRef, useState } from "react";
 import { BODY_SPLASH_ALREADY_LINKED, validateBodySplash } from "../services/body-splash.service";
 export function useBodySplashModalForm({
-  onClose,
   onSave,
   edit
-}: ModalProps) {
+}: Pick<ModalProps, "onSave" | "edit">) {
   const form = useForm<BodySplashModalFormValues>({
     defaultValues: {
       produtoId: String(edit?.produtoId ?? ""),

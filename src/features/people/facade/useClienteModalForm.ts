@@ -4,7 +4,7 @@ import type { SetStateAction } from "react";
 import type { ClienteModalFormValues, ClienteModalProps } from "../models/people.models";
 import { useRef, useState } from "react";
 import { EMPTY_ENDERECO } from "../config/people.config";
-import { formatTelefone } from "../../../shared/utils/masks";
+import { formatCpf, formatTelefone } from "../../../shared/utils/masks";
 import { useCepAutofill } from "./useCepAutofill";
 export function useClienteModalForm({
   data,
@@ -13,6 +13,7 @@ export function useClienteModalForm({
   const form = useForm<ClienteModalFormValues>({
     defaultValues: {
       nome: data?.nome ?? "",
+      cpf: formatCpf(data?.cpf ?? ""),
       telefone: formatTelefone(data?.telefone ?? ""),
       email: data?.email ?? "",
       endereco: data?.endereco ?? {
@@ -22,6 +23,7 @@ export function useClienteModalForm({
   });
   const {
     nome,
+    cpf,
     telefone,
     email,
     endereco
@@ -29,6 +31,7 @@ export function useClienteModalForm({
   const setNome = (value: SetStateAction<ClienteModalFormValues["nome"]>) => form.setValue("nome", typeof value === "function" ? value(form.getValues("nome")) : value, {
     shouldDirty: true
   });
+  const setCpf = (value: string) => form.setValue("cpf", formatCpf(value), { shouldDirty: true });
   const setTelefone = (value: SetStateAction<ClienteModalFormValues["telefone"]>) => form.setValue("telefone", formatTelefone(typeof value === "function" ? value(form.getValues("telefone")) : value), {
     shouldDirty: true
   });
@@ -51,6 +54,7 @@ export function useClienteModalForm({
     if (savingRef.current) return;
     const e = validateCliente({
       nome,
+      cpf,
       telefone,
       email,
       endereco
@@ -65,6 +69,7 @@ export function useClienteModalForm({
     try {
       await onSave({
         nome: nome.trim(),
+        cpf,
         email: email.trim(),
         telefone: telefone.trim(),
         endereco
@@ -79,10 +84,12 @@ export function useClienteModalForm({
   };
   return {
     nome,
+    cpf,
     telefone,
     email,
     endereco,
     setNome,
+    setCpf,
     setTelefone,
     setEmail,
     setEndereco,

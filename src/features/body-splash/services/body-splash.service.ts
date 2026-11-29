@@ -2,7 +2,6 @@ import type { BodySplashModalFormValues, BodySplashItem, BodySplashNewProductFor
 import { VOLUMES } from "../config/body-splash.config";
 import { bodySplashRepository, type CreateBodySplashProductDto } from "../repository/body-splash.repository";
 import { toBodySplashModel, toBodySplashProductOption, toBodySplashRequestDto } from "../repository/mapper/body-splash.mapper";
-import { serializeCsv } from "../../../shared/utils/csv";
 
 export const BODY_SPLASH_ALREADY_LINKED = "Este Body Splash já possui um vínculo de frascos. Edite o registro existente.";
 
@@ -112,18 +111,4 @@ export async function updateBodySplash(item: BodySplashItem, values: BodySplashM
 export async function removeBodySplash(item: BodySplashItem) {
   await bodySplashRepository.deleteBodySplash(item.id);
   return item.id;
-}
-export function exportCSV(items: BodySplashItem[]) {
-  const headers = ["ID", "Body Splash", "10ml", "15ml", "20ml", "25ml", "30ml"];
-  const rows = items.map(d => [d.id, d.produto, d.preco10ml.toFixed(2), d.preco15ml.toFixed(2), d.preco20ml.toFixed(2), d.preco25ml.toFixed(2), d.preco30ml.toFixed(2)]);
-  const csv = serializeCsv([headers, ...rows]);
-  const blob = new Blob([csv], {
-    type: "text/csv;charset=utf-8;"
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "tabela-bodysplash.csv";
-  a.click();
-  URL.revokeObjectURL(url);
 }

@@ -4,6 +4,7 @@ import type {
   ProductDeleteTarget,
   ProductFormData,
   ProductFormTarget,
+  ProductType,
 } from "../models/products.models";
 import { productsRepository } from "../repository/products.repository";
 import {
@@ -40,13 +41,17 @@ export async function fetchProductCategories(): Promise<ProductCategoryOption[]>
     .sort((left, right) => left.nome.localeCompare(right.nome, "pt-BR"));
 }
 
-export async function createProduct(formData: ProductFormData): Promise<Product> {
-  const createdProduct = await productsRepository.createProduct(toProductRequestDto(formData));
+export async function fetchProductCategoryIds(tipoProduto: ProductType): Promise<number[]> {
+  return productsRepository.listCategoryIdsByProductType(tipoProduto);
+}
+
+export async function createProduct(formData: ProductFormData, tipoProduto: ProductType = "PERFUME"): Promise<Product> {
+  const createdProduct = await productsRepository.createProduct(toProductRequestDto(formData, tipoProduto));
   return toProductModel(createdProduct);
 }
 
-export async function updateProduct(target: ProductFormTarget, formData: ProductFormData): Promise<Product> {
-  const updatedProduct = await productsRepository.updateProduct(target.id, toProductRequestDto(formData));
+export async function updateProduct(target: ProductFormTarget, formData: ProductFormData, tipoProduto: ProductType = "PERFUME"): Promise<Product> {
+  const updatedProduct = await productsRepository.updateProduct(target.id, toProductRequestDto(formData, tipoProduto));
   return toProductModel(updatedProduct);
 }
 

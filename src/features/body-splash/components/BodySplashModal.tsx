@@ -30,7 +30,6 @@ export function BodySplashModal({
     saving,
     handleSave
   } = useBodySplashModalForm({
-    onClose,
     onSave,
     edit
   });

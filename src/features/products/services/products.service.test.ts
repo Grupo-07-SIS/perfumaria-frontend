@@ -98,7 +98,21 @@ describe("productsService", () => {
   it("removes a product and returns the deleted id", async () => {
     deleteProductMock.mockResolvedValue(undefined);
 
-    await expect(removeProduct({ id: 9, nome: "Libre" })).resolves.toBe(9);
+    await expect(removeProduct({ id: 9, nome: "Libre", categoriaNome: "Perfumes" })).resolves.toBe(9);
     expect(deleteProductMock).toHaveBeenCalledWith(9);
+  });
+
+  it("preserves Body Splash type and complete bottle values in create and update", async () => {
+    const form = { categoriaId: "2", estoqueAtual: "7", hasVolume: true, marca: "Marca", medida: "ML" as const, nome: "Lavanda", precoCompra: "30,50", precoVenda: "80", volume: "200" };
+    const target = { ativo: 1, categoriaId: 2, categoriaNome: "Floral", estoqueAtual: 7, id: 5, marca: "Marca", nome: "Lavanda", precoVenda: 80 };
+    createProductMock.mockResolvedValue({ ...target, fkCategoria: 2, status: 1, tipoProduto: "BODY_SPLASH" });
+    updateProductMock.mockResolvedValue({ ...target, fkCategoria: 2, status: 1, tipoProduto: "BODY_SPLASH" });
+
+    await createProduct(form, "BODY_SPLASH");
+    await updateProduct(target, form, "BODY_SPLASH");
+
+    const payload = { estoqueAtual: 7, fkCategoria: 2, marca: "Marca", nome: "Lavanda", precoCompra: 30.5, precoVenda: 80, tipoProduto: "BODY_SPLASH", volume: 200, medida: "ML" };
+    expect(createProductMock).toHaveBeenCalledWith(payload);
+    expect(updateProductMock).toHaveBeenCalledWith(5, payload);
   });
 });

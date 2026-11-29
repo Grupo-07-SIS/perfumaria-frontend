@@ -15,10 +15,12 @@ export function ClienteModal({
 }: ClienteModalProps) {
   const {
     nome,
+    cpf,
     telefone,
     email,
     endereco,
     setNome,
+    setCpf,
     setTelefone,
     setEmail,
     setEndereco,
@@ -60,6 +62,14 @@ export function ClienteModal({
               {errors.telefone && <p className="text-xs text-red-600 mt-1">{errors.telefone}</p>}
             </PeractField>
           </div>
+          <PeractField>
+            <PeractLabel htmlFor="customer-cpf" className="text-sm text-gray-700 block mb-1.5">CPF <span className="text-red-500">*</span></PeractLabel>
+            <PeractInputControl id="customer-cpf" type="text" inputMode="numeric" autoComplete="off" maxLength={14} required aria-invalid={!!errors.cpf} aria-describedby={errors.cpf ? "customer-cpf-error" : undefined} value={cpf} onChange={event => {
+              setCpf(event.target.value);
+              clearError("cpf");
+            }} placeholder="000.000.000-00" className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none transition-colors ${errors.cpf ? "border-red-400" : "peract-border-color"}`} />
+            {errors.cpf && <p id="customer-cpf-error" className="text-xs text-red-600 mt-1">{errors.cpf}</p>}
+          </PeractField>
           <PeractField>
             <PeractLabel className="text-sm text-gray-700 block mb-1.5">E-mail <span className="text-red-500">*</span></PeractLabel>
             <PeractInputControl type="email" inputMode="email" autoComplete="email" required maxLength={100} aria-invalid={!!errors.email} value={email} onChange={e => {

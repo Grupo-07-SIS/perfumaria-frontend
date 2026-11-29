@@ -12,7 +12,7 @@ import { PeractInputControl } from "../../../shared/components/peract-input";
 import type { StatusFiltro } from "../models/people.models";
 import { StatusBadge } from "./StatusBadge";
 import { formatEndereco } from "../services/people.service";
-import { formatCnpj, formatTelefone } from "../../../shared/utils/masks";
+import { formatCnpj, formatCpf, formatTelefone } from "../../../shared/utils/masks";
 import { CardActions } from "./CardActions";
 import { PeractTableRoot, PeractTableHeader, PeractTableRow, PeractTableHead, PeractTableBody, PeractTableCell } from "../../../shared/components/peract-table";
 import { PeractPaginationFooter } from "../../../shared/components/peract-pagination";
@@ -46,7 +46,6 @@ export function PeopleView({
   saveFuncionario,
   filtClientes,
   filtFornecedores,
-  filtFuncionarios,
   pagination,
   clientesPage,
   fornecedoresPage,
@@ -147,7 +146,7 @@ export function PeopleView({
                 <PeractTableRoot className="w-full min-w-[960px]" aria-label="Clientes">
                   <PeractTableHeader className="sticky top-0 z-10 peract-bg-page">
                     <PeractTableRow>
-                      {["Nome", "Status", "Telefone", "E-mail", "Endereço", "Pedidos", "Ações"].map(heading => <PeractTableHead key={heading} className="text-left px-4 py-3 text-xs font-medium peract-font-color-muted">{heading}</PeractTableHead>)}
+                      {["Nome", "CPF", "Status", "Telefone", "E-mail", "Endereço", "Pedidos", "Ações"].map(heading => <PeractTableHead key={heading} className="text-left px-4 py-3 text-xs font-medium peract-font-color-muted">{heading}</PeractTableHead>)}
                     </PeractTableRow>
                   </PeractTableHeader>
                   <PeractTableBody className="divide-y divide-gray-50">
@@ -161,6 +160,7 @@ export function PeopleView({
                             <span className="max-w-[16rem] truncate text-sm font-medium peract-font-color-default" title={cliente.nome}>{cliente.nome}</span>
                           </div>
                         </PeractTableCell>
+                        <PeractTableCell className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{cliente.cpf ? formatCpf(cliente.cpf) : "—"}</PeractTableCell>
                         <PeractTableCell className="px-4 py-3"><StatusBadge ativo={isAtivo} /></PeractTableCell>
                         <PeractTableCell className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{cliente.telefone ? formatTelefone(cliente.telefone) : "—"}</PeractTableCell>
                         <PeractTableCell className="max-w-[16rem] truncate px-4 py-3 text-sm text-gray-600" title={cliente.email}>{cliente.email || "—"}</PeractTableCell>
@@ -174,7 +174,7 @@ export function PeopleView({
                         </PeractTableCell>
                       </PeractTableRow>;
                     })}
-                    {filtClientes.length === 0 && <PeractTableRow><PeractTableCell colSpan={7} className="text-center py-12 peract-font-color-muted text-sm">
+                    {filtClientes.length === 0 && <PeractTableRow><PeractTableCell colSpan={8} className="text-center py-12 peract-font-color-muted text-sm">
                       <div className="flex flex-col items-center gap-2">
                         {statusFiltro === "inativos" ? <><UserX size={32} className="text-gray-200" /><p>Nenhum cliente inativo.</p></> : <><Users size={32} className="text-gray-200" /><p>Nenhum cliente encontrado.</p><PeractButtonPrimitive onClick={openNew} className="mt-2 px-3 py-1.5 rounded-lg text-xs text-white hover:opacity-90 peract-bg-accent" variant="plain" size="plain">Cadastrar cliente</PeractButtonPrimitive></>}
                       </div>

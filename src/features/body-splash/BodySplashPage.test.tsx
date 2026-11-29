@@ -117,11 +117,25 @@ describe("BodySplash: caracterizacao do catalogo", () => {
       },
       productOptions,
     });
+
     fetchBodySplashCategoriesMock.mockResolvedValue([{ id: 1, nome: "Amadeirados" }]);
     createBodySplashStockItemMock.mockResolvedValue({ id: 9, nome: "Body Splash independente" });
     createBodySplashMock.mockImplementation(async (values: BodySplashModalFormValues) => itemFromForm(4, values));
     updateBodySplashMock.mockImplementation(async (item: BodySplashItem, values: BodySplashModalFormValues) => itemFromForm(item.id, values));
     removeBodySplashMock.mockImplementation(async (item: BodySplashItem) => item.id);
+  });
+
+  it("separates the employee whole-bottle view from fractionated prices", async () => {
+    useAppMock.mockReturnValue({ currentUser: { cargo: "Funcionário" } });
+    const view = render(<BodySplashPage display="whole" />);
+    await screen.findAllByText("Lavanda & Ylang");
+    expect(screen.queryByRole("table", { name: "Body Splash fracionados" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/preço de compra|margem/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /novo body splash|editar|excluir/i })).not.toBeInTheDocument();
+    view.rerender(<BodySplashPage display="fractionated" />);
+    expect(screen.getByRole("table", { name: "Body Splash fracionados" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Body Splash inteiros" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cadastrar preços|editar|excluir/i })).not.toBeInTheDocument();
   });
 
   it("pagina no servidor com controles iguais no desktop e mobile", async () => {

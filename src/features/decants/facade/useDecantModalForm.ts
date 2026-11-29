@@ -4,10 +4,9 @@ import type { SetStateAction } from "react";
 import type { DecantModalFormValues, DecantModalProps } from "../models/decants.models";
 import { useRef, useState } from "react";
 export function useDecantModalForm({
-  onClose,
   onSave,
   edit
-}: DecantModalProps) {
+}: Pick<DecantModalProps, "onSave" | "edit">) {
   const form = useForm<DecantModalFormValues>({
     defaultValues: {
       perfumeId: String(edit?.perfumeId ?? ""),

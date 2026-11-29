@@ -79,7 +79,6 @@ rectangle "Sistema de Gestao da Perfumaria" {
   package "Tela Decants" {
     usecase "Consultar tabela de decants" as UC_ViewDecants
     usecase "Pesquisar decants" as UC_SearchDecants
-    usecase "Exportar tabela de decants" as UC_ExportDecants
     usecase "Cadastrar decant" as UC_CreateDecant
     usecase "Editar decant" as UC_EditDecant
     usecase "Excluir decant" as UC_DeleteDecant
@@ -88,7 +87,6 @@ rectangle "Sistema de Gestao da Perfumaria" {
   package "Tela Body Splash" {
     usecase "Consultar tabela de body splash" as UC_ViewBodySplash
     usecase "Pesquisar body splash" as UC_SearchBodySplash
-    usecase "Exportar tabela de body splash" as UC_ExportBodySplash
     usecase "Cadastrar body splash" as UC_CreateBodySplash
     usecase "Editar body splash" as UC_EditBodySplash
     usecase "Excluir body splash" as UC_DeleteBodySplash
@@ -197,14 +195,12 @@ Admin --> UC_DeleteCategory
 
 Func --> UC_ViewDecants
 Func --> UC_SearchDecants
-Func --> UC_ExportDecants
 Func --> UC_CreateDecant
 Func --> UC_EditDecant
 Func --> UC_DeleteDecant
 
 Func --> UC_ViewBodySplash
 Func --> UC_SearchBodySplash
-Func --> UC_ExportBodySplash
 Func --> UC_CreateBodySplash
 Func --> UC_EditBodySplash
 Func --> UC_DeleteBodySplash

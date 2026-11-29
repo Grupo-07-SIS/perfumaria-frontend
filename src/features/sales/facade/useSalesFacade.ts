@@ -1,4 +1,4 @@
-import { calculateSaleTotals, cartQuantityError, createSaleCustomer, fetchSalesData, groupSaleItems, registerSale, salesErrorMessage, searchSaleItems, validateSale } from "../services/sales.service";
+import { calculateSaleTotals, cartQuantityError, catalogItemKey, createSaleCustomer, fetchSalesData, groupSaleItems, registerSale, SalesCatalogError, salesErrorMessage, searchSaleItems, validateSale } from "../services/sales.service";
 import { useForm } from "react-hook-form";
 import type { SalesFormValues, CatalogItem, CartItem, SaleItemGroup, SaleCustomer, SaleReview, NovoClienteModalFormValues } from "../models/sales.models";
 import { useEffect, useRef, useState } from "react";
@@ -55,7 +55,7 @@ export function useSalesFacade() {
     searchSaleItems(debouncedItemSearch, products).then(items => {
       if (active) setItemResults({ query: debouncedItemSearch, items });
     }).catch(error => {
-      if (active) setItemSearchError(salesErrorMessage(error, "Não foi possível buscar os itens da venda."));
+      if (active) setItemSearchError(error instanceof SalesCatalogError ? error.message : salesErrorMessage(error, "Não foi possível buscar os itens da venda."));
     }).finally(() => {
       if (active) setItemSearchLoading(false);
     });
@@ -101,7 +101,7 @@ export function useSalesFacade() {
     ? selectedGroup?.items.find(item => item.tipo === "produto")
     : selectedGroup?.items.find(item => item.tipo !== "produto" && String(item.id) === selectedVariantId);
   const canAddSelectedItem = !!selectedItem && !cartQuantityError(selectedItem,
-    (cart.find(item => item.catalogItem.id === selectedItem.id)?.quantidade ?? 0) + 1);
+    (cart.find(item => catalogItemKey(item.catalogItem) === catalogItemKey(selectedItem))?.quantidade ?? 0) + 1);
   const selectItemGroup = (group: SaleItemGroup) => {
     setSelectedBase(group);
     setItemSearch(group.nome);
@@ -124,7 +124,7 @@ export function useSalesFacade() {
     setItemSearch(value);
   };
   const addToCart = (item: CatalogItem) => {
-    const quantity = (cart.find(entry => entry.catalogItem.id === item.id)?.quantidade ?? 0) + 1;
+    const quantity = (cart.find(entry => catalogItemKey(entry.catalogItem) === catalogItemKey(item))?.quantidade ?? 0) + 1;
     const quantityError = cartQuantityError(item, quantity);
     if (quantityError) {
       setErrors([quantityError]);
@@ -132,9 +132,9 @@ export function useSalesFacade() {
     }
     setErrors([]);
     setCart(prev => {
-      const existing = prev.find(i => i.catalogItem.id === item.id);
+      const existing = prev.find(i => catalogItemKey(i.catalogItem) === catalogItemKey(item));
       if (cartQuantityError(item, (existing?.quantidade ?? 0) + 1)) return prev;
-      if (existing) return prev.map(i => i.catalogItem.id === item.id ? {
+      if (existing) return prev.map(i => catalogItemKey(i.catalogItem) === catalogItemKey(item) ? {
         ...i,
         quantidade: i.quantidade + 1
       } : i);
@@ -152,8 +152,8 @@ export function useSalesFacade() {
     if (!selectedItem || !canAddSelectedItem) return;
     addToCart(selectedItem);
   };
-  const updateQty = (id: number, qty: number) => {
-    const item = cart.find(entry => entry.catalogItem.id === id);
+  const updateQty = (key: string, qty: number) => {
+    const item = cart.find(entry => catalogItemKey(entry.catalogItem) === key);
     if (!item) return;
     const quantityError = cartQuantityError(item.catalogItem, qty);
     if (quantityError) {
@@ -161,12 +161,12 @@ export function useSalesFacade() {
       return;
     }
     setErrors([]);
-    setCart(prev => prev.map(i => i.catalogItem.id === id ? {
+    setCart(prev => prev.map(i => catalogItemKey(i.catalogItem) === key ? {
       ...i,
       quantidade: qty
     } : i));
   };
-  const removeItem = (id: number) => setCart(prev => prev.filter(i => i.catalogItem.id !== id));
+  const removeItem = (key: string) => setCart(prev => prev.filter(i => catalogItemKey(i.catalogItem) !== key));
   const {
     subtotal,
     freteVal,

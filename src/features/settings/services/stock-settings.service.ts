@@ -1,20 +1,11 @@
 import axios from "axios";
+import { hasOrganization, isValidStockLimit, readStockLimit } from "../../../core/services/organization.service";
 import { settingsRepository } from "../repository/settings.repository";
 
-export function isValidStockLimit(limit: number): boolean {
-  return Number.isInteger(limit) && limit >= 1 && limit <= 2147483647;
-}
-
-export function hasOrganization(id: number | null | undefined): id is number {
-  return typeof id === "number" && Number.isSafeInteger(id) && id > 0;
-}
+export { hasOrganization, isValidStockLimit };
 
 export async function fetchStockLimit(id: number): Promise<number | null> {
-  const organization = await settingsRepository.getOrganization(id);
-  if (organization.idOrganizacao !== id || (organization.limite !== null && !isValidStockLimit(organization.limite))) {
-    throw new Error("INVALID_ORGANIZATION_RESPONSE");
-  }
-  return organization.limite;
+  return readStockLimit(await settingsRepository.getOrganization(id), id);
 }
 
 export async function saveStockLimit(id: number, value: string): Promise<number> {

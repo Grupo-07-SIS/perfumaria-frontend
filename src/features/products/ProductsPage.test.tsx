@@ -52,18 +52,25 @@ describe("ProductsPage", () => {
       totalPages: 3,
     });
 
-    render(<ProductsPage />);
+    const view = render(<ProductsPage />);
 
     expect(screen.getByRole("heading", { name: "Estoque – Perfumes" })).toBeInTheDocument();
     expect(screen.getAllByText("Chance")).not.toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /Novo produto/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Novo perfume/i }));
     expect(openCreateForm).toHaveBeenCalled();
     document.getElementById("products-section")!.scrollIntoView = vi.fn();
-    expect(screen.getAllByText("Exibindo 1 a 1 de 23 produtos")).toHaveLength(2);
+    expect(screen.getAllByText("Exibindo 1 a 1 de 23 perfumes")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Anterior" })[0]).toBeDisabled();
     fireEvent.click(screen.getAllByRole("button", { name: "2" })[0]);
     expect(setCurrentPage).toHaveBeenCalledWith(2);
+    view.rerender(<ProductsPage tipoProduto="BODY_SPLASH" />);
+    expect(useProductsFacadeMock).toHaveBeenLastCalledWith("BODY_SPLASH");
+    expect(screen.getByRole("heading", { name: "Estoque – Body Splash" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Body Splash" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /P\. Compra/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Margem/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Novo Body Splash" })).toBeInTheDocument();
   });
 
   it("shows error, loading and modal states", () => {
@@ -76,9 +83,9 @@ describe("ProductsPage", () => {
       criticalThreshold: 6,
       currentPage: 1,
       deleteTarget: null,
-      error: "Não foi possível carregar os produtos.",
+      error: "Não foi possível carregar os perfumes.",
       filteredProductsCount: 0,
-      formTarget: { ativo: 1, categoriaId: 1, categoriaNome: "Perfumes", estoqueAtual: 8, id: 1, marca: "Chanel", nome: "Chance", precoVenda: 180 },
+      formTarget: { ativo: 1, categoriaId: 1, categoriaNome: "Perfumes", estoqueAtual: 8, id: 1, marca: "Chanel", nome: "Chance", precoCompra: 0, precoVenda: 180 },
       isDeleteSubmitting: false,
       isFormOpen: false,
       isLoading: true,
@@ -106,21 +113,19 @@ describe("ProductsPage", () => {
 
     const { rerender } = render(<ProductsPage />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar os produtos.");
-    expect(screen.getByText("Carregando produtos...")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar os perfumes.");
+    expect(screen.getByText("Carregando perfumes...")).toBeInTheDocument();
     useProductsFacadeMock.mockReturnValue({ ...facade, isFormOpen: true });
     rerender(<ProductsPage />);
-    expect(screen.getByRole("dialog", { name: "Editar Produto" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Editar Perfume" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Preço de compra (R$)")).toHaveValue("0");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     useProductsFacadeMock.mockReturnValue({ ...facade, deleteTarget: { id: 1, nome: "Chance", categoriaNome: "Perfumes" } });
     rerender(<ProductsPage />);
-    expect(screen.getByText("Remover produto")).toBeInTheDocument();
+    expect(screen.getByText("Remover perfume")).toBeInTheDocument();
     expect(screen.getByText(/tabela de preços desses decantes/i)).toBeInTheDocument();
-    useProductsFacadeMock.mockReturnValue({ ...facade, deleteTarget: { id: 2, nome: "Lavanda", categoriaNome: "Body Splash" } });
-    rerender(<ProductsPage />);
+    useProductsFacadeMock.mockReturnValue({ ...facade, deleteTarget: { id: 2, nome: "Lavanda", categoriaNome: "Floral" } });
+    rerender(<ProductsPage tipoProduto="BODY_SPLASH" />);
     expect(screen.getByText(/tabela de preços desses frascos/i)).toBeInTheDocument();
-    useProductsFacadeMock.mockReturnValue({ ...facade, deleteTarget: { id: 3, nome: "Hidratante", categoriaNome: "Hidratantes" } });
-    rerender(<ProductsPage />);
-    expect(screen.queryByText(/tabela de preços/i)).not.toBeInTheDocument();
   });
 });

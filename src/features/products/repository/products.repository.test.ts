@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProductRequestDto } from "./dto/product-request.dto";
 
 const { apiClientDeleteMock, apiClientGetMock, apiClientPostMock, apiClientPutMock } = vi.hoisted(() => ({
   apiClientDeleteMock: vi.fn(),
@@ -77,8 +78,14 @@ describe("productsRepository", () => {
     expect(result).toEqual([{ id: 1, nome: "Perfumes" }]);
   });
 
+  it("requests occupied category IDs for the selected product type", async () => {
+    apiClientGetMock.mockResolvedValue({ data: [1, 3] });
+    await expect(productsRepository.listCategoryIdsByProductType("BODY_SPLASH")).resolves.toEqual([1, 3]);
+    expect(apiClientGetMock).toHaveBeenCalledWith("/produtos/filtros/categorias", { params: { tipoProduto: "BODY_SPLASH" } });
+  });
+
   it("creates a product with request data", async () => {
-    const payload = { estoqueAtual: 8, fkCategoria: 1, nome: "Sauvage", precoVenda: 150 };
+    const payload: ProductRequestDto = { estoqueAtual: 8, fkCategoria: 1, nome: "Sauvage", precoVenda: 150, tipoProduto: "PERFUME" };
     apiClientPostMock.mockResolvedValue({ data: { id: 5, ...payload } });
 
     const result = await productsRepository.createProduct(payload);
@@ -88,7 +95,7 @@ describe("productsRepository", () => {
   });
 
   it("updates a product using its id and request data", async () => {
-    const payload = { estoqueAtual: 4, fkCategoria: 1, nome: "Sauvage Elixir", precoVenda: 180 };
+    const payload: ProductRequestDto = { estoqueAtual: 4, fkCategoria: 1, nome: "Sauvage Elixir", precoVenda: 180, tipoProduto: "PERFUME" };
     apiClientPutMock.mockResolvedValue({ data: { id: 5, ...payload } });
 
     const result = await productsRepository.updateProduct(5, payload);
@@ -108,8 +115,9 @@ describe("productsRepository", () => {
   it.each([
     ["list", "PRODUCTS_LIST_FAILED", () => productsRepository.listProducts(), apiClientGetMock],
     ["category list", "PRODUCTS_CATEGORIES_LIST_FAILED", () => productsRepository.listCategories(), apiClientGetMock],
-    ["create", "PRODUCTS_CREATE_FAILED", () => productsRepository.createProduct({ estoqueAtual: 1, fkCategoria: 1, nome: "Chance", precoVenda: 100 }), apiClientPostMock],
-    ["update", "PRODUCTS_UPDATE_FAILED", () => productsRepository.updateProduct(4, { estoqueAtual: 1, fkCategoria: 1, nome: "Chance", precoVenda: 100 }), apiClientPutMock],
+    ["category filters", "PRODUCTS_CATEGORY_FILTERS_FAILED", () => productsRepository.listCategoryIdsByProductType("PERFUME"), apiClientGetMock],
+    ["create", "PRODUCTS_CREATE_FAILED", () => productsRepository.createProduct({ estoqueAtual: 1, fkCategoria: 1, nome: "Chance", precoVenda: 100, tipoProduto: "PERFUME" }), apiClientPostMock],
+    ["update", "PRODUCTS_UPDATE_FAILED", () => productsRepository.updateProduct(4, { estoqueAtual: 1, fkCategoria: 1, nome: "Chance", precoVenda: 100, tipoProduto: "PERFUME" }), apiClientPutMock],
     ["delete", "PRODUCTS_DELETE_FAILED", () => productsRepository.deleteProduct(4), apiClientDeleteMock],
   ])("preserves the %s error code and Axios response status", async (_operation, code, request, requestMock) => {
     requestMock.mockRejectedValueOnce(axiosError(422));

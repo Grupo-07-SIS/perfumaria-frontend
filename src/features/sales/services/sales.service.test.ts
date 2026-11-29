@@ -4,7 +4,7 @@ import { calculateSaleTotals, cartQuantityError, fetchSalesData, groupSaleItems,
 
 vi.mock("../repository/sales.repository", () => ({ salesRepository: { listProducts: vi.fn(), searchSaleItems: vi.fn(), listCustomers: vi.fn(), createSale: vi.fn(), createCustomer: vi.fn() } }));
 
-const product = { id: 42, nome: "Perfume", preco: 45, estoqueAtual: 4, tipo: "produto" as const };
+const product = { id: 42, nome: "Perfume", preco: 45, estoqueAtual: 4, tipo: "produto" as const, tipoProduto: "PERFUME" as const, apresentacao: "Perfume completo" };
 const customer = { id: 81, nome: "Ana", telefone: "11999998888", email: "ana@example.test" };
 const form = { pagamento: "Pix", isOnline: false, canalOnline: null, frete: "", tipoDesconto: "percentual" as const, desconto: "10" };
 const cart = [{ catalogItem: product, quantidade: 2 }];
@@ -14,8 +14,8 @@ describe("sales service", () => {
 
   it("maps real products and customers, excluding inactive entries", async () => {
     vi.mocked(salesRepository.listProducts).mockResolvedValue([
-      { id: 42, nome: "Perfume", precoVenda: 45, estoqueAtual: 4, status: 1 },
-      { id: 43, nome: "Inativo", precoVenda: 20, estoqueAtual: 8, status: 0 },
+      { id: 42, nome: "Perfume", precoVenda: 45, estoqueAtual: 4, status: 1, tipoProduto: "PERFUME" },
+      { id: 43, nome: "Inativo", precoVenda: 20, estoqueAtual: 8, status: 0, tipoProduto: "PERFUME" },
     ]);
     vi.mocked(salesRepository.listCustomers).mockResolvedValue([
       { ...customer, status: 1 }, { ...customer, id: 82, email: null, telefone: null, status: 1 }, { ...customer, id: 83, status: 0 },
@@ -25,15 +25,15 @@ describe("sales service", () => {
 
   it("distinguishes full products and fractionated bottles with nullable metadata", async () => {
     vi.mocked(salesRepository.searchSaleItems).mockResolvedValue([
-      { id: 1002, nome: "Decant Sauvage 2ml", precoVenda: 49.9, volume: null, estoqueAtual: null, status: null },
-      { id: 4010, nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, estoqueAtual: null, status: null },
-      { id: 42, nome: "Sauvage", precoVenda: 599.9, categoriaNome: null, estoqueAtual: null, status: null },
-      { id: 43, nome: "Body Splash Sauvage 200ml", precoVenda: 299.9, categoriaNome: null, estoqueAtual: null, status: null },
+      { id: 42002, produtoBaseId: 42, volumeMl: 2, tipoProduto: "PERFUME", nome: "Decant Sauvage 2ml", precoVenda: 49.9, volume: null, estoqueAtual: null, status: null },
+      { id: 43010, produtoBaseId: 43, volumeMl: 10, tipoProduto: "BODY_SPLASH", nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, estoqueAtual: null, status: null },
+      { id: 42, nome: "Sauvage", tipoProduto: "PERFUME", precoVenda: 599.9, categoriaNome: null, estoqueAtual: null, status: null },
+      { id: 43, nome: "Sauvage", tipoProduto: "BODY_SPLASH", volume: 200, precoVenda: 299.9, categoriaNome: null, estoqueAtual: null, status: null },
       { id: 44, nome: "Inativo", precoVenda: 10, estoqueAtual: 3, status: 0 },
     ]);
     const items = await searchSaleItems("Sauvage", [
-      { ...product, categoriaNome: "Perfume" },
-      { ...product, id: 43, categoriaNome: "Body Splash" },
+      { ...product, nome: "Sauvage", categoriaNome: "Amadeirados" },
+      { ...product, id: 43, nome: "Sauvage", categoriaNome: "Floral", tipoProduto: "BODY_SPLASH" },
     ]);
 
     expect(items.map(item => item.apresentacao)).toEqual(["Fracionado", "Fracionado", "Perfume completo", "Body Splash completo"]);
@@ -41,14 +41,14 @@ describe("sales service", () => {
     expect(items[0].estoqueAtual).toBeUndefined();
     expect(items[2].estoqueAtual).toBe(4);
     await registerSale([{ catalogItem: items[0], quantidade: 1 }], customer, form);
-    expect(salesRepository.createSale).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ produtoId: 1002, quantidade: 1 }] }));
+    expect(salesRepository.createSale).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ produtoId: 42, volumeMl: 2, quantidade: 1 }] }));
   });
 
-  it("groups volume bottles by a unique base name and category, keeping IDs and prices", () => {
-    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Perfume" };
-    const bodySplash = { ...product, id: 43, nome: "Sauvage", categoriaNome: "Body Splash" };
-    const decant = { ...product, id: 1002, nome: "Decant Sauvage 2ml", nomeExibicao: "Decant Sauvage", volumetria: "2ml", tipo: "decant" as const, preco: 49.9 };
-    const bottle = { ...product, id: 4010, nome: "Body Splash Sauvage 10ml", nomeExibicao: "Body Splash Sauvage", volumetria: "10ml", tipo: "body-splash-fracionado" as const, preco: 69.9 };
+  it("groups volume bottles by base ID and commercial type, not aromatic category", () => {
+    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Amadeirados" };
+    const bodySplash = { ...product, id: 43, nome: "Sauvage", categoriaNome: "Floral", tipoProduto: "BODY_SPLASH" as const };
+    const decant = { ...product, id: 42002, produtoBaseId: 42, volumeMl: 2, nome: "Decant Sauvage 2ml", nomeExibicao: "Sauvage", volumetria: "2ml", tipo: "decant" as const, preco: 49.9 };
+    const bottle = { ...product, id: 43010, produtoBaseId: 43, volumeMl: 10, nome: "Body Splash Sauvage 10ml", nomeExibicao: "Sauvage", volumetria: "10ml", tipo: "body-splash-fracionado" as const, preco: 69.9 };
 
     const groups = groupSaleItems([bottle, decant, perfume, bodySplash], [perfume, bodySplash]);
 
@@ -57,12 +57,30 @@ describe("sales service", () => {
     expect(groups.find(group => group.categoria === "Body Splash")?.items).toEqual([bodySplash, bottle]);
   });
 
-  it("does not link ambiguous same-category products or a different category", () => {
-    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Perfume" };
+  it("links duplicate names only to the base product identified by the backend", () => {
+    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Amadeirados" };
     const duplicate = { ...perfume, id: 43 };
-    const decant = { ...product, id: 1002, nome: "Decant Sauvage 2ml", nomeExibicao: "Decant Sauvage", volumetria: "2ml", tipo: "decant" as const };
-    expect(groupSaleItems([perfume, duplicate, decant], [perfume, duplicate])).toHaveLength(3);
-    expect(groupSaleItems([decant], [{ ...perfume, categoriaNome: "Body Splash" }])[0].items).toEqual([decant]);
+    const decant = { ...product, id: 42002, produtoBaseId: 42, volumeMl: 2, nome: "Decant Sauvage 2ml", nomeExibicao: "Sauvage", volumetria: "2ml", tipo: "decant" as const };
+    const groups = groupSaleItems([perfume, duplicate, decant], [perfume, duplicate]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].items).toEqual([perfume, decant]);
+    expect(groups[1].items).toEqual([duplicate]);
+  });
+
+  it("rejects fractionated options from an outdated backend instead of submitting them as full products", async () => {
+    vi.mocked(salesRepository.searchSaleItems).mockResolvedValue([
+      { id: 42002, nome: "Decant Perfume 2ml", precoVenda: 20, estoqueAtual: null, status: null },
+    ]);
+    await expect(searchSaleItems("Perfume", [product])).rejects.toThrow("Atualize o servidor");
+  });
+
+  it("keeps a full bottle and a fraction with the same numeric ID distinct", async () => {
+    const full = { ...product, id: 42002 };
+    const fraction = { ...product, id: 42002, tipo: "decant" as const, produtoBaseId: 42, volumeMl: 2 };
+    await registerSale([{ catalogItem: full, quantidade: 1 }, { catalogItem: fraction, quantidade: 2 }], customer, form);
+    expect(salesRepository.createSale).toHaveBeenCalledWith(expect.objectContaining({ itens: [
+      { produtoId: 42002, quantidade: 1 }, { produtoId: 42, volumeMl: 2, quantidade: 2 },
+    ] }));
   });
 
   it("posts only supported fields with backend IDs and percentage discount", async () => {
@@ -128,15 +146,15 @@ describe("sales service", () => {
 
   it("validates and creates customers without inventing IDs", async () => {
     vi.mocked(salesRepository.createCustomer).mockResolvedValue({ ...customer, status: 1 });
-    expect(await createSaleCustomer({ nome: " Ana ", telefone: "(11) 99999-8888", email: " ana@example.test " })).toEqual(customer);
-    expect(salesRepository.createCustomer).toHaveBeenCalledWith({ nome: "Ana", telefone: "11999998888", email: "ana@example.test" });
-    await expect(createSaleCustomer({ nome: "", telefone: "1", email: "" })).rejects.toThrow();
+    expect(await createSaleCustomer({ nome: " Ana ", cpf: "529.982.247-25", telefone: "(11) 99999-8888", email: " ana@example.test " })).toEqual(customer);
+    expect(salesRepository.createCustomer).toHaveBeenCalledWith({ nome: "Ana", cpf: "52998224725", telefone: "11999998888", email: "ana@example.test" });
+    await expect(createSaleCustomer({ nome: "", cpf: "", telefone: "1", email: "" })).rejects.toThrow();
     expect(salesRepository.createCustomer).toHaveBeenCalledTimes(1);
   });
 
   it("validates required fields and backend length limits", () => {
-    expect(validateNovoCliente({ nome: "", telefone: "", email: "" })).toEqual(expect.objectContaining({ nome: expect.any(String), telefone: expect.any(String), email: expect.any(String) }));
-    expect(validateNovoCliente({ nome: "A".repeat(46), telefone: "123", email: "errado" })).toEqual(expect.objectContaining({ nome: expect.any(String), telefone: expect.any(String), email: expect.any(String) }));
+    expect(validateNovoCliente({ nome: "", cpf: "", telefone: "", email: "" })).toEqual(expect.objectContaining({ nome: expect.any(String), cpf: expect.any(String), telefone: expect.any(String), email: expect.any(String) }));
+    expect(validateNovoCliente({ nome: "A".repeat(46), cpf: "52998224726", telefone: "123", email: "errado" })).toEqual(expect.objectContaining({ nome: expect.any(String), cpf: expect.any(String), telefone: expect.any(String), email: expect.any(String) }));
   });
 
   it("propagates sale failures", async () => {

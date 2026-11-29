@@ -1,7 +1,6 @@
 import type { DecantModalFormValues, Decant } from "../models/decants.models";
 import { decantsRepository } from "../repository/decants.repository";
 import { toDecantModel, toDecantRequestDto, toPerfumeOption } from "../repository/mapper/decant.mapper";
-import { serializeCsv } from "../../../shared/utils/csv";
 
 export const DECANT_ALREADY_LINKED = "Este perfume já possui um vínculo de decant. Edite o registro existente.";
 
@@ -42,18 +41,4 @@ export async function updateDecant(decant: Decant, values: DecantModalFormValues
 export async function removeDecant(decant: Decant) {
   await decantsRepository.deleteDecant(decant.id);
   return decant.id;
-}
-export function exportCSV(decants: Decant[]) {
-  const headers = ["ID", "Perfume", "Preço 2ml", "Preço 3ml", "Preço 5ml", "Preço 10ml"];
-  const rows = decants.map(d => [d.id, d.perfume, d.preco2ml.toFixed(2), d.preco3ml.toFixed(2), d.preco5ml.toFixed(2), d.preco10ml.toFixed(2)]);
-  const csv = serializeCsv([headers, ...rows]);
-  const blob = new Blob([csv], {
-    type: "text/csv;charset=utf-8;"
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "tabela-decants.csv";
-  a.click();
-  URL.revokeObjectURL(url);
 }

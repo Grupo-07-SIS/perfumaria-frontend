@@ -45,7 +45,7 @@ export function FornecedorModal({
           {success && <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm"><CheckCircle size={16} /> Salvo!</div>}
           {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[{
+            {([{
           label: "Razão Social",
           key: "razaoSocial",
           val: razaoSocial,
@@ -77,7 +77,7 @@ export function FornecedorModal({
           ph: "contato@empresa.com.br",
           req: true,
           inputProps: { type: "email", inputMode: "email", autoComplete: "email", maxLength: 45 }
-        }].map(({
+        }] as const).map(({
           label,
           key,
           val,

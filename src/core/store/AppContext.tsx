@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   ReactNode,
   useCallback,
   Dispatch,
@@ -12,6 +13,7 @@ import type { AuthSession, AuthenticatedUser } from "../auth/auth.types";
 import { sessionService } from "../auth/session.service";
 import { authService } from "../services/auth.service";
 import { logger } from "../logging/logger";
+import { fetchStockLimit, hasOrganization } from "../services/organization.service";
 import { useSecurityQuestionsStatus, type SecurityWarningState } from "../security/useSecurityQuestionsStatus";
 
 /* ─── Types ─── */
@@ -415,7 +417,7 @@ const INITIAL_FUNCIONARIOS: Funcionario[] = [
   },
 ];
 
-const INITIAL_THRESHOLDS: StockThresholds = { critico: 6 };
+const INITIAL_THRESHOLDS: StockThresholds = { critico: 0 };
 
 const INITIAL_VENDAS: Venda[] = [
   {
@@ -625,6 +627,9 @@ interface AppContextType {
   // Stock thresholds
   stockThresholds: StockThresholds;
   setStockThresholds: (t: StockThresholds) => void;
+  stockThresholdsLoading: boolean;
+  stockThresholdsError: string;
+  reloadStockThresholds: () => void;
 
   // Kanban
   kanbanCards: KanbanCard[];
@@ -669,6 +674,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [stockThresholds, setStockThresholdsState] =
     useState<StockThresholds>(INITIAL_THRESHOLDS);
+  const [stockThresholdsLoading, setStockThresholdsLoading] = useState(Boolean(restoredSession));
+  const [stockThresholdsError, setStockThresholdsError] = useState("");
+  const [stockLoadAttempt, setStockLoadAttempt] = useState(0);
+  const stockRequestVersion = useRef(0);
   const [kanbanCards, setKanbanCards] = useState<KanbanCard[]>([]);
   const [notifIdCounter, setNotifIdCounter] = useState(1);
   const [vendas, setVendas] = useState<Venda[]>(INITIAL_VENDAS);
@@ -713,7 +722,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const setStockThresholds = useCallback((t: StockThresholds) => {
+    stockRequestVersion.current += 1;
     setStockThresholdsState(t);
+    setStockThresholdsLoading(false);
+    setStockThresholdsError("");
     setProducts((prev) =>
       prev.map((p) => ({
         ...p,
@@ -726,6 +738,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })),
     );
   }, []);
+
+  const reloadStockThresholds = useCallback(() => setStockLoadAttempt(attempt => attempt + 1), []);
+  const organizationId = currentUser?.idOrganizacao;
+  const userId = currentUser?.id;
+  useEffect(() => {
+    let active = true;
+    const version = ++stockRequestVersion.current;
+    setStockThresholdsState(INITIAL_THRESHOLDS);
+    setStockThresholdsError("");
+    if (!userId) {
+      setStockThresholdsLoading(false);
+      return;
+    }
+    if (!hasOrganization(organizationId)) {
+      setStockThresholdsLoading(false);
+      setStockThresholdsError("Organização não identificada. Entre novamente.");
+      logger.warn("Não foi possível carregar o limite de estoque: organização não identificada.");
+      return;
+    }
+    setStockThresholdsLoading(true);
+    void fetchStockLimit(organizationId).then(limit => {
+      if (active && version === stockRequestVersion.current) setStockThresholds({ critico: limit ?? 0 });
+    }).catch((error: unknown) => {
+      if (!active || version !== stockRequestVersion.current) return;
+      logger.warn("Não foi possível carregar o limite de estoque.", error);
+      setStockThresholdsError("Não foi possível carregar o limite de estoque. Tente novamente.");
+      setStockThresholdsLoading(false);
+    });
+    return () => { active = false; };
+  }, [organizationId, userId, stockLoadAttempt, setStockThresholds]);
 
   const addProduct = useCallback(
     (p: Omit<Product, "id" | "status">) => {
@@ -952,6 +994,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         markAllRead,
         stockThresholds,
         setStockThresholds,
+        stockThresholdsLoading,
+        stockThresholdsError,
+        reloadStockThresholds,
         kanbanCards,
         addKanbanCard,
         moveKanbanCard,

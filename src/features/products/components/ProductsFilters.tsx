@@ -18,6 +18,7 @@ interface ProductsFiltersProps {
   search: string;
   selectedCategory: string;
   statusFilter: ProductStatusFilter;
+  itemName?: string;
 }
 export function ProductsFilters({
   categoryTabs,
@@ -27,7 +28,8 @@ export function ProductsFilters({
   onStatusChange,
   search,
   selectedCategory,
-  statusFilter
+  statusFilter,
+  itemName = "perfumes"
 }: ProductsFiltersProps) {
   return <>
       <div className="mb-4 flex gap-1 overflow-x-auto pb-1">
@@ -39,7 +41,7 @@ export function ProductsFilters({
 
       <PeractCard className="mb-4 flex flex-col gap-3 p-3 shadow-sm sm:flex-row">
         <div className="flex flex-1 items-center gap-2 rounded-lg border peract-border-color px-3 py-2">
-          <PeractButtonPrimitive aria-label="Buscar produtos" className="shrink-0 peract-font-color-muted transition-colors hover:text-gray-700" onClick={onSearchSubmit} type="button" variant="plain" size="plain">
+          <PeractButtonPrimitive aria-label={`Buscar ${itemName}`} className="shrink-0 peract-font-color-muted transition-colors hover:text-gray-700" onClick={onSearchSubmit} type="button" variant="plain" size="plain">
             <Search size={15} />
           </PeractButtonPrimitive>
           <PeractInput aria-label="Buscar por nome ou marca" className="border-0 bg-transparent px-0 py-0 shadow-none" onValueChange={onSearchChange} onKeyDown={event => {

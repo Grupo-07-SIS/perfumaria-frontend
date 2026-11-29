@@ -3,6 +3,8 @@ import { PeractModal, PeractModalTitle } from "../../../shared/components/peract
 import { PeractButtonPrimitive } from "../../../shared/components/peract-button";
 import { PeractBadge } from "../../../shared/components/peract-badge";
 import type { SaleReview } from "../models/sales.models";
+import { catalogItemKey } from "../services/sales.service";
+import { formatCurrency as currency } from "../../../shared/utils/currency";
 
 interface SaleConfirmationModalProps {
   review: SaleReview;
@@ -12,8 +14,6 @@ interface SaleConfirmationModalProps {
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
-
-const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function SaleConfirmationModal({ review, totals, saving, error, onClose, onConfirm }: SaleConfirmationModalProps) {
   return <PeractModal onClose={onClose} className="w-full max-w-xl max-h-[90dvh] flex flex-col peract-radius-lg" onEscapeKeyDown={event => { if (saving) event.preventDefault(); }} onPointerDownOutside={event => { if (saving) event.preventDefault(); }}>
@@ -29,7 +29,7 @@ export function SaleConfirmationModal({ review, totals, saving, error, onClose, 
         <div><dt className="text-xs peract-font-color-muted">Canal</dt><dd>{review.form.isOnline ? `Online - ${review.form.canalOnline === "whatsapp" ? "WhatsApp" : "Site"}` : "Presencial"}</dd></div>
       </dl>
       <ul className="divide-y peract-border-color border-y peract-border-color">
-        {review.cart.map(item => <li key={item.catalogItem.id} className="py-3 flex items-start justify-between gap-3 text-sm">
+        {review.cart.map(item => <li key={catalogItemKey(item.catalogItem)} className="py-3 flex items-start justify-between gap-3 text-sm">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2"><span className="font-medium break-words">{item.catalogItem.nomeExibicao ?? item.catalogItem.nome}</span>{item.catalogItem.volumetria && <PeractBadge variant="secondary">{item.catalogItem.volumetria}</PeractBadge>}</div>
             <p className="text-xs peract-font-color-muted">{item.catalogItem.apresentacao ?? item.catalogItem.categoriaNome ?? "Produto completo"}</p>

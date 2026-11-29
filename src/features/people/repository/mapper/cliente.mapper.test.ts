@@ -23,6 +23,7 @@ describe("clienteMapper", () => {
     expect(toClienteModel({
       id: 17,
       nome: "Ana Lima",
+      cpf: "52998224725",
       telefone: "11999990000",
       email: "ana@example.test",
       endereco,
@@ -31,6 +32,7 @@ describe("clienteMapper", () => {
     })).toEqual({
       id: 17,
       nome: "Ana Lima",
+      cpf: "52998224725",
       telefone: "11999990000",
       email: "ana@example.test",
       endereco,
@@ -42,11 +44,13 @@ describe("clienteMapper", () => {
   it("gera somente o payload aceito pelo OpenAPI", () => {
     expect(toClienteRequestDto({
       nome: "Ana Lima",
+      cpf: "529.982.247-25",
       telefone: "11999990000",
       email: "ana@example.test",
       endereco,
     })).toEqual({
       nome: "Ana Lima",
+      cpf: "52998224725",
       telefone: "11999990000",
       email: "ana@example.test",
       endereco,
@@ -56,6 +60,7 @@ describe("clienteMapper", () => {
   it("envia o telefone somente com digitos", () => {
     expect(toClienteRequestDto({
       nome: "Ana Lima",
+      cpf: "52998224725",
       telefone: "(11) 99999-0000",
       email: "ana@example.test",
       endereco,

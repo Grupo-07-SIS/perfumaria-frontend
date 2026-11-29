@@ -27,6 +27,7 @@ vi.mock("react-joyride", () => ({
 }));
 
 import { SystemTourRunner } from "./SystemTourRunner";
+import { PeractTabs, PeractTabsContent, PeractTabsList, PeractTabsTrigger } from "../../shared/components/peract-tabs";
 
 const steps: SystemTourStep[] = [{
   target: "[data-tour='test-target']",
@@ -163,6 +164,30 @@ describe("SystemTourRunner controls", () => {
 
     await screen.findByText("Conteúdo selecionado");
     await waitFor(() => expect((joyrideProps.current as { run: boolean }).run).toBe(true));
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("activates a Radix tab before showing its tour target", async () => {
+    render(
+      <MemoryRouter>
+        <PeractTabs defaultValue="whole">
+          <PeractTabsList>
+            <PeractTabsTrigger value="whole">Inteiros</PeractTabsTrigger>
+            <PeractTabsTrigger value="fractionated" data-tour="fraction-tab">Fracionados</PeractTabsTrigger>
+          </PeractTabsList>
+          <PeractTabsContent value="fractionated"><div data-tour="fraction-target">Preços</div></PeractTabsContent>
+        </PeractTabs>
+        <SystemTourRunner steps={[{
+          route: "/",
+          target: '[data-tour="fraction-target"]',
+          beforeTargetSelector: '[data-tour="fraction-tab"]',
+          content: "Preços",
+        }]} onFinish={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Preços")).toBeInTheDocument();
+    await waitFor(() => expect((joyrideProps.current as { run: boolean }).run).toBe(true));
+    expect(screen.getByRole("tab", { name: "Fracionados" })).toHaveAttribute("aria-selected", "true");
     expect(toastError).not.toHaveBeenCalled();
   });
 

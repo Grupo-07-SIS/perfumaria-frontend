@@ -6,13 +6,16 @@ export interface SaleRequestDto {
   tipoVenda: "PRESENCIAL" | "ONLINE";
   canalVendaOnline?: "WHATSAPP" | "SITE";
   frete?: number;
-  itens: { produtoId: number; quantidade: number }[];
+  itens: { produtoId: number; quantidade: number; volumeMl?: number }[];
 }
 
 export interface SaleProductDto {
   id: number;
   nome: string;
   categoriaNome?: string | null;
+  tipoProduto?: string | null;
+  produtoBaseId?: number | null;
+  volumeMl?: number | null;
   volume?: number | null;
   precoVenda: number;
   estoqueAtual: number | null;
@@ -34,6 +37,7 @@ export interface SaleCustomerDto {
 
 export interface SaleCustomerRequestDto {
   nome: string;
+  cpf: string;
   telefone: string;
   email: string;
 }

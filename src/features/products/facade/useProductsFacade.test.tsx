@@ -7,24 +7,29 @@ vi.mock("../../../shared/services/action-toast", () => ({ actionToast: { success
 const {
   createProductMock,
   fetchProductCategoriesMock,
+  fetchProductCategoryIdsMock,
   fetchProductsMock,
   removeProductMock,
   updateProductMock,
+  useAppMock,
 } = vi.hoisted(() => ({
   createProductMock: vi.fn(),
   fetchProductCategoriesMock: vi.fn(),
+  fetchProductCategoryIdsMock: vi.fn(),
   fetchProductsMock: vi.fn(),
   removeProductMock: vi.fn(),
   updateProductMock: vi.fn(),
+  useAppMock: vi.fn(),
 }));
 
 vi.mock("../../../core/store/AppContext", () => ({
-  useApp: () => ({ stockThresholds: { critico: 6 } }),
+  useApp: useAppMock,
 }));
 
 vi.mock("../services/products.service", () => ({
   createProduct: createProductMock,
   fetchProductCategories: fetchProductCategoriesMock,
+  fetchProductCategoryIds: fetchProductCategoryIdsMock,
   fetchProducts: fetchProductsMock,
   removeProduct: removeProductMock,
   updateProduct: updateProductMock,
@@ -40,6 +45,26 @@ function productPage(content: Product[], number = 0, totalElements = content.len
 describe("useProductsFacade", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    fetchProductCategoryIdsMock.mockResolvedValue([]);
+    useAppMock.mockReturnValue({ stockThresholds: { critico: 6 } });
+  });
+
+  it("waits for the real limit and blocks stock filtering when it fails to load", async () => {
+    fetchProductCategoriesMock.mockResolvedValue([]);
+    fetchProductsMock.mockResolvedValue(productPage([]));
+    useAppMock.mockReturnValue({ stockThresholds: { critico: 0 }, stockThresholdsLoading: true });
+    const { result, rerender } = renderHook(() => useProductsFacade());
+    expect(result.current.isLoading).toBe(true);
+    expect(fetchProductsMock).not.toHaveBeenCalled();
+    useAppMock.mockReturnValue({ stockThresholds: { critico: 0 }, stockThresholdsLoading: false, stockThresholdsError: "Falha ao carregar limite." });
+    rerender();
+    expect(result.current.error).toBe("Falha ao carregar limite.");
+    expect(fetchProductsMock).not.toHaveBeenCalled();
+    useAppMock.mockReturnValue({ stockThresholds: { critico: 10 }, stockThresholdsLoading: false, stockThresholdsError: "" });
+    rerender();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.setStatusFilter("critico"));
+    await waitFor(() => expect(fetchProductsMock).toHaveBeenLastCalledWith(expect.objectContaining({ estoqueMin: 1, estoqueMax: 10 })));
   });
 
   it("loads products, derives stock status and filters them", async () => {
@@ -70,6 +95,69 @@ describe("useProductsFacade", () => {
     expect(fetchProductsMock).toHaveBeenLastCalledWith(expect.objectContaining({ categoriaId: 1, estoqueMin: 7, page: 0 }));
     expect(result.current.filteredProductsCount).toBe(1);
     expect(result.current.paginatedProducts[0].nome).toBe("Chance");
+  });
+
+  it("shows only occupied categories for the product type and refreshes them after changes", async () => {
+    fetchProductsMock.mockResolvedValue(productPage([]));
+    fetchProductCategoriesMock.mockResolvedValue([{ id: 1, nome: "Floral" }, { id: 2, nome: "Cítrico" }, { id: 3, nome: "Vazia" }]);
+    fetchProductCategoryIdsMock.mockResolvedValueOnce([1]).mockResolvedValueOnce([1, 2]).mockResolvedValueOnce([2]).mockResolvedValueOnce([]);
+    createProductMock.mockResolvedValue({ id: 5 });
+    updateProductMock.mockResolvedValue({ id: 5 });
+    removeProductMock.mockResolvedValue(5);
+    const form = { categoriaId: "2", estoqueAtual: "1", hasVolume: false, marca: "", medida: "ML" as const, nome: "Lavanda", precoCompra: "", precoVenda: "40", volume: "" };
+    const target = { ativo: 1, categoriaId: 1, categoriaNome: "Floral", estoqueAtual: 1, id: 5, marca: "", nome: "Lavanda", precoVenda: 40 };
+    const { result } = renderHook(() => useProductsFacade("BODY_SPLASH"));
+
+    await waitFor(() => expect(result.current.categoryTabs.map(tab => tab.nome)).toEqual(["Todos", "Floral"]));
+    expect(result.current.categoryOptions).toHaveLength(3);
+    expect(fetchProductCategoryIdsMock).toHaveBeenCalledWith("BODY_SPLASH");
+    act(() => { result.current.setStatusFilter("critico"); result.current.setSearch("sem resultado"); });
+    expect(result.current.categoryTabs.map(tab => tab.nome)).toEqual(["Todos", "Floral"]);
+    expect(fetchProductCategoryIdsMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => { await result.current.submitProduct(form); });
+    await waitFor(() => expect(result.current.categoryTabs.map(tab => tab.nome)).toEqual(["Todos", "Floral", "Cítrico"]));
+    act(() => { result.current.setSelectedCategory("1"); result.current.openEditForm(target); });
+    await act(async () => { await result.current.submitProduct(form); });
+    await waitFor(() => expect(result.current.categoryTabs.map(tab => tab.nome)).toEqual(["Todos", "Cítrico"]));
+    expect(result.current.selectedCategory).toBe("todos");
+    act(() => result.current.openDeleteConfirm({ id: 5, nome: "Lavanda", categoriaNome: "Cítrico" }));
+    await act(async () => { await result.current.confirmDelete(); });
+    await waitFor(() => expect(result.current.categoryTabs.map(tab => tab.nome)).toEqual(["Todos"]));
+  });
+
+  it("reports failure to load category filters independently of the product list", async () => {
+    fetchProductsMock.mockResolvedValue(productPage([]));
+    fetchProductCategoriesMock.mockResolvedValue([{ id: 1, nome: "Floral" }]);
+    fetchProductCategoryIdsMock.mockResolvedValueOnce([1]).mockRejectedValueOnce(new Error("offline"));
+    removeProductMock.mockResolvedValue(1);
+    const { result } = renderHook(() => useProductsFacade());
+    await waitFor(() => expect(result.current.categoryTabs).toHaveLength(2));
+    act(() => {
+      result.current.setSelectedCategory("1");
+      result.current.openDeleteConfirm({ id: 1, nome: "Lavanda", categoriaNome: "Floral" });
+    });
+    await act(async () => { await result.current.confirmDelete(); });
+    await waitFor(() => expect(result.current.error).toBe("Não foi possível carregar os filtros de categoria."));
+    expect(result.current.selectedCategory).toBe("todos");
+    expect(result.current.categoryTabs).toEqual([{ id: "todos", nome: "Todos" }]);
+  });
+
+  it("loads and saves whole Body Splash items using their product type", async () => {
+    fetchProductsMock.mockResolvedValue(productPage([]));
+    fetchProductCategoriesMock.mockResolvedValue([]);
+    createProductMock.mockResolvedValue({ id: 5 });
+    updateProductMock.mockResolvedValue({ id: 5 });
+    const form = { categoriaId: "1", estoqueAtual: "3", hasVolume: false, marca: "", medida: "ML" as const, nome: "Lavanda", precoCompra: "20", precoVenda: "40", volume: "" };
+    const target = { ativo: 1, categoriaId: 1, categoriaNome: "Floral", estoqueAtual: 3, id: 5, marca: "", nome: "Lavanda", precoVenda: 40 };
+    const { result } = renderHook(() => useProductsFacade("BODY_SPLASH"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(fetchProductsMock).toHaveBeenCalledWith(expect.objectContaining({ tipoProduto: "BODY_SPLASH" }));
+    await act(async () => { await result.current.submitProduct(form); });
+    act(() => result.current.openEditForm(target));
+    await act(async () => { await result.current.submitProduct(form); });
+    expect(createProductMock).toHaveBeenCalledWith(form, "BODY_SPLASH");
+    expect(updateProductMock).toHaveBeenCalledWith(target, form, "BODY_SPLASH");
   });
 
   it("fetches products remotely when pressing search or changing ordering", async () => {
@@ -159,7 +247,7 @@ describe("useProductsFacade", () => {
     });
 
     act(() => {
-      result.current.openDeleteConfirm({ id: 2, nome: "Sauvage Elixir" });
+      result.current.openDeleteConfirm({ id: 2, nome: "Sauvage Elixir", categoriaNome: "Perfumes" });
     });
 
     await act(async () => {
@@ -169,7 +257,7 @@ describe("useProductsFacade", () => {
     expect(result.current.products).toHaveLength(1);
     expect(createProductMock).toHaveBeenCalled();
     expect(updateProductMock).toHaveBeenCalled();
-    expect(removeProductMock).toHaveBeenCalledWith({ id: 2, nome: "Sauvage Elixir" });
+    expect(removeProductMock).toHaveBeenCalledWith({ id: 2, nome: "Sauvage Elixir", categoriaNome: "Perfumes" });
     expect(fetchProductsMock).toHaveBeenCalledTimes(4);
     expect(actionToast.success).toHaveBeenNthCalledWith(1, "Perfume cadastrado com sucesso!", "Verifique-o na lista de perfumes.");
     expect(actionToast.success).toHaveBeenNthCalledWith(2, "Perfume atualizado com sucesso!", "Verifique-o na lista de perfumes.");
@@ -230,7 +318,7 @@ describe("useProductsFacade", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     fetchProductsMock.mockResolvedValueOnce(productPage([product], 1, 11));
     await act(async () => { result.current.setCurrentPage(2); });
-    act(() => result.current.openDeleteConfirm({ id: 11, nome: "Teste" }));
+    act(() => result.current.openDeleteConfirm({ id: 11, nome: "Teste", categoriaNome: "Perfumes" }));
     fetchProductsMock.mockResolvedValueOnce(productPage([], 1, 10)).mockResolvedValueOnce(productPage([product], 0, 10));
     await act(async () => { await result.current.confirmDelete(); });
     await waitFor(() => expect(result.current.currentPage).toBe(1));
@@ -249,7 +337,7 @@ describe("useProductsFacade", () => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    expect(result.current.error).toBe("Não foi possível carregar os produtos.");
+    expect(result.current.error).toBe("Não foi possível carregar os perfumes.");
     expect(actionToast.error).not.toHaveBeenCalled();
 
     act(() => {
@@ -261,7 +349,7 @@ describe("useProductsFacade", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.error).toBe("Não foi possível salvar o produto.");
+      expect(result.current.error).toBe("Não foi possível salvar o perfume.");
     });
     expect(actionToast.error).toHaveBeenCalledExactlyOnceWith("Falha ao cadastrar");
     expect(actionToast.success).not.toHaveBeenCalled();
@@ -297,7 +385,7 @@ describe("useProductsFacade", () => {
     });
     expect(actionToast.success).toHaveBeenCalledExactlyOnceWith("Perfume cadastrado com sucesso!", "Verifique-o na lista de perfumes.");
     expect(actionToast.error).not.toHaveBeenCalled();
-    expect(result.current.error).toBe("Não foi possível carregar os produtos.");
+    expect(result.current.error).toBe("Não foi possível carregar os perfumes.");
   });
 
   it("Given a rejected delete, then preserves the target and emits one error", async () => {

@@ -15,10 +15,12 @@ import type {
   ProductSortField,
   ProductStatusFilter,
   ProductStockStatus,
+  ProductType,
 } from "../models/products.models";
 import {
   createProduct,
   fetchProductCategories,
+  fetchProductCategoryIds,
   fetchProducts,
   removeProduct,
   updateProduct,
@@ -62,10 +64,15 @@ function getStockFilters(status: ProductStatusFilter, threshold: number) {
   return {};
 }
 
-export function useProductsFacade() {
-  const { stockThresholds } = useApp();
+export function useProductsFacade(tipoProduto: Extract<ProductType, "PERFUME" | "BODY_SPLASH"> = "PERFUME") {
+  const { stockThresholds, stockThresholdsLoading = false, stockThresholdsError = "", reloadStockThresholds } = useApp();
+  const itemName = tipoProduto === "BODY_SPLASH" ? "Body Splash" : "perfume";
+  const listName = tipoProduto === "BODY_SPLASH" ? "Body Splash" : "perfumes";
   const criticalThreshold = stockThresholds?.critico ?? DEFAULT_CRITICAL_STOCK_THRESHOLD;
   const [categoryOptions, setCategoryOptions] = useState<ProductCategoryOption[]>([]);
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
+  const [categoryFilterError, setCategoryFilterError] = useState("");
+  const [categoryVersion, setCategoryVersion] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<ProductDeleteTarget | null>(null);
   const [error, setError] = useState("");
@@ -85,15 +92,18 @@ export function useProductsFacade() {
   const [totalProducts, setTotalProducts] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const requestId = useRef(0);
+  const selectedCategoryRef = useRef(selectedCategory);
+  selectedCategoryRef.current = selectedCategory;
   const debouncedSearch = useDebouncedValue(search.trim());
 
   const loadProducts = async () => {
+    if (stockThresholdsLoading || stockThresholdsError) return;
     const currentRequestId = ++requestId.current;
     setIsLoading(true);
 
     try {
       const productsResult = await fetchProducts({
-        tipoProduto: "PERFUME",
+        tipoProduto,
         categoriaId: selectedCategory === "todos" ? undefined : Number(selectedCategory),
         ...getStockFilters(statusFilter, criticalThreshold),
         nome: submittedSearch,
@@ -114,7 +124,7 @@ export function useProductsFacade() {
     } catch {
       if (currentRequestId !== requestId.current) return;
       setRawProducts([]);
-      setError("Não foi possível carregar os produtos.");
+      setError(`Não foi possível carregar os ${listName}.`);
     } finally {
       if (currentRequestId === requestId.current) setIsLoading(false);
     }
@@ -123,7 +133,7 @@ export function useProductsFacade() {
   useEffect(() => {
     void loadProducts();
     return () => { requestId.current += 1; };
-  }, [currentPage, submittedSearch, selectedCategory, statusFilter, sortAscending, sortField, criticalThreshold, reloadVersion]);
+  }, [currentPage, submittedSearch, selectedCategory, statusFilter, sortAscending, sortField, criticalThreshold, reloadVersion, tipoProduto, stockThresholdsLoading, stockThresholdsError]);
 
   useEffect(() => {
     if (debouncedSearch === submittedSearch) return;
@@ -141,13 +151,37 @@ export function useProductsFacade() {
       })
       .catch(() => {
         if (!isMounted) return;
-        setError("Não foi possível carregar os produtos.");
+        setError(`Não foi possível carregar os ${listName}.`);
       });
 
     return () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    void fetchProductCategoryIds(tipoProduto)
+      .then((ids) => {
+        if (!isMounted) return;
+        setCategoryIds(ids);
+        setCategoryFilterError("");
+        if (selectedCategoryRef.current !== "todos" && !ids.includes(Number(selectedCategoryRef.current))) {
+          setSelectedCategory("todos");
+          setCurrentPage(1);
+        }
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setCategoryIds([]);
+        if (selectedCategoryRef.current !== "todos") {
+          setSelectedCategory("todos");
+          setCurrentPage(1);
+        }
+        setCategoryFilterError("Não foi possível carregar os filtros de categoria.");
+      });
+    return () => { isMounted = false; };
+  }, [tipoProduto, categoryVersion]);
 
   const products = useMemo<ProductListItem[]>(() => rawProducts.map((product) => ({
     ...product,
@@ -158,8 +192,9 @@ export function useProductsFacade() {
 
   const categoryTabs = useMemo(() => [
     { id: "todos", nome: "Todos" },
-    ...categoryOptions.map((category) => ({ id: String(category.id), nome: category.nome })),
-  ], [categoryOptions]);
+    ...categoryOptions.filter((category) => categoryIds.includes(category.id))
+      .map((category) => ({ id: String(category.id), nome: category.nome })),
+  ], [categoryOptions, categoryIds]);
 
   const changeCategory = (category: string) => {
     setSelectedCategory(category);
@@ -217,21 +252,22 @@ export function useProductsFacade() {
 
     try {
       await (formTarget
-        ? updateProduct(formTarget, formData)
-        : createProduct(formData));
-      actionToast.success(formTarget ? "Perfume atualizado com sucesso!" : "Perfume cadastrado com sucesso!", "Verifique-o na lista de perfumes.");
+        ? updateProduct(formTarget, formData, tipoProduto)
+        : createProduct(formData, tipoProduto));
+      setCategoryVersion((version) => version + 1);
+      actionToast.success(`${itemName === "perfume" ? "Perfume" : itemName} ${formTarget ? "atualizado" : "cadastrado"} com sucesso!`, `Verifique-o na lista de ${listName}.`);
       closeForm();
       if (isEditing) {
         await loadProducts();
       } else {
-        // O novo produto deve aparecer no topo: volta à ordem padrão e à primeira página.
+        // O novo perfume deve aparecer no topo: volta à ordem padrão e à primeira página.
         setSortField("dataCadastro");
         setSortAscending(false);
         setCurrentPage(1);
         setReloadVersion((version) => version + 1);
       }
     } catch {
-      setError("Não foi possível salvar o produto.");
+      setError(`Não foi possível salvar o ${itemName}.`);
       actionToast.error(isEditing ? "Falha ao atualizar" : "Falha ao cadastrar");
       throw new Error("PRODUCTS_SUBMIT_FAILED");
     } finally {
@@ -247,12 +283,13 @@ export function useProductsFacade() {
 
     try {
       await removeProduct(deleteTarget);
-      actionToast.success("Perfume excluído com sucesso!", "A lista de perfumes foi atualizada.");
+      setCategoryVersion((version) => version + 1);
+      actionToast.success(`${itemName === "perfume" ? "Perfume" : itemName} excluído com sucesso!`, `A lista de ${listName} foi atualizada.`);
       setDeleteTarget(null);
       await loadProducts();
     } catch {
-      setError("Não foi possível excluir o produto.");
-      actionToast.error("Não foi possível excluir o perfume.");
+      setError(`Não foi possível excluir o ${itemName}.`);
+      actionToast.error(`Não foi possível excluir o ${itemName}.`);
     } finally {
       setIsDeleteSubmitting(false);
     }
@@ -267,12 +304,15 @@ export function useProductsFacade() {
     criticalThreshold,
     currentPage,
     deleteTarget,
-    error,
+    error: stockThresholdsError || error || categoryFilterError,
     filteredProductsCount: totalProducts,
     formTarget,
     isDeleteSubmitting,
     isFormOpen,
-    isLoading,
+    isLoading: !stockThresholdsError && (isLoading || stockThresholdsLoading),
+    stockThresholdsLoading,
+    stockThresholdsError,
+    reloadStockThresholds,
     isSubmitting,
     openCreateForm,
     openDeleteConfirm,

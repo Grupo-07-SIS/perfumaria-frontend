@@ -15,8 +15,10 @@ export function NovoClienteModal({
 }) {
   const {
     nome,
+    cpf,
     telefone,
     setNome,
+    setCpf,
     setTelefone,
     errors,
     setErrors,
@@ -59,6 +61,14 @@ export function NovoClienteModal({
           }));
         }} placeholder="Ex: Ana Lima" className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none ${errors.nome ? "border-red-400" : "peract-border-color"}`} onFocus={e => e.target.style.borderColor = ACC} onBlur={e => e.target.style.borderColor = errors.nome ? "#f87171" : ""} />
             {errors.nome && <p className="text-xs text-red-600 mt-1">{errors.nome}</p>}
+          </PeractField>
+          <PeractField>
+            <PeractLabel htmlFor="sale-customer-cpf" className="text-sm text-gray-700 block mb-1.5">CPF <span className="text-red-500">*</span></PeractLabel>
+            <PeractInputControl id="sale-customer-cpf" type="text" inputMode="numeric" autoComplete="off" maxLength={14} required aria-invalid={!!errors.cpf} aria-describedby={errors.cpf ? "sale-customer-cpf-error" : undefined} value={cpf} onChange={event => {
+              setCpf(event.target.value);
+              setErrors(previous => ({ ...previous, cpf: "" }));
+            }} placeholder="000.000.000-00" className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none ${errors.cpf ? "border-red-400" : "peract-border-color"}`} />
+            {errors.cpf && <p id="sale-customer-cpf-error" className="text-xs text-red-600 mt-1">{errors.cpf}</p>}
           </PeractField>
           <PeractField>
             <PeractLabel htmlFor="sale-customer-phone" className="text-sm text-gray-700 block mb-1.5">
