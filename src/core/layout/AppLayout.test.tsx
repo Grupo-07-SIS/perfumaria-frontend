@@ -27,6 +27,7 @@ function LayoutRoutes() {
           <Route element={<div data-tour="tour-home-heading">Inicio</div>} index />
           <Route element={<ProtectedPage label="Produtos" />} path="estoque/produtos" />
           <Route element={<ProtectedPage label="Categorias" />} path="estoque/categorias" />
+          <Route element={<ProtectedPage label="Exportação de preços" />} path="estoque/exportacao" />
           <Route element={<div>Decants</div>} path="decants" />
           <Route element={<div>Body Splash</div>} path="bodysplash" />
           <Route element={<div>Registrar Venda</div>} path="vendas/registrar" />
@@ -49,10 +50,11 @@ describe("AppLayout", () => {
   });
 
   it.each([
-    ["/", "Início"],
+    ["/", "Painel"],
     ["/estoque/produtos", "Estoque – Perfumes"],
     ["/estoque/categorias", "Categorias"],
-    ["/decants", "Decants"],
+    ["/estoque/exportacao", "Exportação de preços"],
+    ["/decants", "Estoque – Perfumes"],
     ["/bodysplash", "Body Splash"],
     ["/vendas/registrar", "Registrar Venda"],
     ["/vendas/historico", "Histórico de Vendas"],
@@ -94,13 +96,13 @@ describe("AppLayout", () => {
     expect(screen.queryByText(/Você está logado como/)).not.toBeInTheDocument();
   });
 
-      it.each(["/clientes", "/clientes/", "/estoque/produtos", "/estoque/categorias", "/vendas/historico"]) ("redirects employees away from %s without mounting the protected page", async path => {
+      it.each(["/clientes", "/clientes/", "/estoque/produtos", "/estoque/categorias", "/estoque/exportacao", "/vendas/historico"]) ("redirects employees away from %s without mounting the protected page", async path => {
     useAppMock.mockReturnValue({
       currentUser: { cargo: "Funcionário", nome: "Funcionário", id: "employee" },
       notifications: [], logout: vi.fn(),
     });
     renderLayout(path);
-    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Início")).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Painel")).toBeInTheDocument());
     expect(protectedPageRender).not.toHaveBeenCalled();
   });
 
@@ -110,7 +112,7 @@ describe("AppLayout", () => {
       notifications: [], logout: vi.fn(),
     });
     renderLayout(path);
-    expect(within(screen.getByRole("banner")).queryByText("Início")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).queryByText("Painel")).not.toBeInTheDocument();
     expect(screen.getByRole("main")).not.toBeEmptyDOMElement();
   });
 
@@ -125,7 +127,7 @@ describe("AppLayout", () => {
     expect(protectedPageRender).not.toHaveBeenCalled();
     useAppMock.mockReturnValue({ currentUser: { cargo: "Funcionário", nome: "Funcionário", id: "employee" }, notifications: [], logout: vi.fn() });
     view.rerender(<MemoryRouter initialEntries={["/clientes"]}><LayoutRoutes /></MemoryRouter>);
-    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Início")).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Painel")).toBeInTheDocument());
     expect(screen.queryByText("Clientes")).not.toBeInTheDocument();
     expect(protectedPageRender).not.toHaveBeenCalled();
   });
@@ -167,8 +169,9 @@ describe("AppLayout", () => {
 
     const inventoryLinks = within(screen.getByRole("navigation")).getAllByRole("link")
       .map(link => link.textContent?.trim());
-    const inventoryOrder = ["Perfumes", "Body Splash", "Decants", "Categorias"];
+    const inventoryOrder = ["Perfumes", "Body Splash", "Categorias"];
     expect(inventoryLinks.filter(label => inventoryOrder.includes(label ?? ""))).toEqual(inventoryOrder);
+    expect(screen.queryByRole("link", { name: "Decants" })).not.toBeInTheDocument();
 
     expect(screen.queryByRole("button", { name: "Notificações" })).not.toBeInTheDocument();
     expect(screen.queryByText("Produto em estoque baixo")).not.toBeInTheDocument();
@@ -197,7 +200,7 @@ describe("AppLayout", () => {
     }
   });
 
-  it("keeps Body Splash and Decants available under inventory for employees", () => {
+  it("links employees to perfume fractions and Body Splash without exposing admin inventory", () => {
     useAppMock.mockReturnValue({
       currentUser: { cargo: "Funcionário", nome: "Funcionário", id: "employee" },
       notifications: [],
@@ -208,8 +211,8 @@ describe("AppLayout", () => {
 
     const navigation = within(screen.getByRole("navigation"));
     expect(navigation.getByRole("link", { name: "Body Splash" })).toBeInTheDocument();
-    expect(navigation.getByRole("link", { name: "Decants" })).toBeInTheDocument();
-    expect(navigation.queryByRole("link", { name: "Perfumes" })).not.toBeInTheDocument();
+    expect(navigation.getByRole("link", { name: "Perfumes" })).toHaveAttribute("href", "/decants");
+    expect(navigation.queryByRole("link", { name: "Decants" })).not.toBeInTheDocument();
     expect(navigation.queryByRole("link", { name: "Categorias" })).not.toBeInTheDocument();
   });
 
@@ -231,7 +234,7 @@ describe("AppLayout", () => {
     expect(screen.getByRole("complementary")).toHaveClass("w-64", "translate-x-0");
     expect(screen.getByRole("button", { name: "Fechar menu" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Estoque" }));
-    expect(screen.getByRole("link", { name: "Decants" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Perfumes" })).toBeInTheDocument();
     expect(screen.getByText("Tour pelo sistema")).toBeInTheDocument();
 
     compact = false;
@@ -275,15 +278,15 @@ describe("AppLayout", () => {
     if (cargo === "Funcionário") {
       expect(tourMenu.getByRole("button", { name: /^Estoque Tour completo/ })).toBeInTheDocument();
       expect(tourMenu.getByRole("button", { name: /^Body Splash/ })).toBeInTheDocument();
-      expect(tourMenu.getByRole("button", { name: /^Decants/ })).toBeInTheDocument();
+      expect(tourMenu.getByRole("button", { name: /^Perfumes fracionados/ })).toBeInTheDocument();
       expect(tourMenu.getByRole("button", { name: /^Pedidos Online/ })).toBeInTheDocument();
       expect(tourMenu.getByRole("button", { name: /^Configurações Tour completo/ })).toBeInTheDocument();
-      expect(tourMenu.queryByRole("button", { name: /^Perfumes/ })).not.toBeInTheDocument();
+      expect(tourMenu.queryByRole("button", { name: /^Perfumes Catálogo/ })).not.toBeInTheDocument();
       expect(tourMenu.queryByRole("button", { name: /^Histórico de Vendas/ })).not.toBeInTheDocument();
       expect(tourMenu.queryByRole("button", { name: /^Gerenciamento/ })).not.toBeInTheDocument();
     } else {
       expect(tourMenu.getByRole("button", { name: /^Estoque Tour completo/ })).toBeInTheDocument();
-      expect(tourMenu.getByRole("button", { name: /^Perfumes/ })).toBeInTheDocument();
+      expect(tourMenu.getByRole("button", { name: /^Perfumes Catálogo/ })).toBeInTheDocument();
       expect(tourMenu.getByRole("button", { name: /^Vendas Tour completo/ })).toBeInTheDocument();
       expect(tourMenu.getByRole("button", { name: /^Registrar Venda/ })).toBeInTheDocument();
     }
@@ -291,6 +294,6 @@ describe("AppLayout", () => {
 
     expect(await screen.findByText("Este é o ponto de partida. A navegação lateral permite acessar as áreas liberadas para seu perfil.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finalizar tour" })).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Início")).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole("banner")).getByText("Painel")).toBeInTheDocument());
   });
 });

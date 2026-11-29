@@ -203,6 +203,7 @@ describe("usePeopleFacade com pessoas remotas", () => {
     act(() => {
       savePromise = result.current.saveCliente({
         nome: novoCliente.nome,
+        cpf: "52998224725",
         telefone: novoCliente.telefone,
         email: novoCliente.email,
         endereco,
@@ -223,6 +224,7 @@ describe("usePeopleFacade com pessoas remotas", () => {
     await act(async () => {
       await expect(result.current.saveCliente({
         nome: "Falha",
+        cpf: "52998224725",
         telefone: "11000000000",
         email: "falha@example.test",
         endereco,
@@ -246,6 +248,7 @@ describe("usePeopleFacade com pessoas remotas", () => {
     act(() => {
       updatePromise = result.current.saveCliente({
         nome: revisado.nome,
+        cpf: "52998224725",
         telefone: revisado.telefone,
         email: revisado.email,
         endereco,

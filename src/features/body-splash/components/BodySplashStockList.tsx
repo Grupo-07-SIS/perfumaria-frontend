@@ -47,7 +47,7 @@ export function BodySplashStockList({ canManage, fmt, items, onDelete, onEdit, s
       </PeractButtonPrimitive>
     </div>;
 
-  return <section aria-label="Body Splash inteiros" className="mb-6">
+  return <section data-tour="tour-body-splash-stock" aria-label="Body Splash inteiros" className="mb-6">
       <BodySplashSectionHeader description="Itens do estoque vendidos no frasco original, sem fracionamento." tag={<PeractTag icon={<Package size={10} />} type="accent">Frasco</PeractTag>}>
         Frascos inteiros
       </BodySplashSectionHeader>

@@ -85,12 +85,22 @@ modal callbacks, local-only security settings and existing table type exports.
 
 ## Validation
 
-Run `npm test` for the Vitest suite and `npm run build` for production output.
+The authenticated app loads the organization's critical stock limit before
+classifying or filtering inventory, independently of the Settings page. Failed
+loads show an error and a retry action instead of using a demo limit. A missing
+backend limit means zero, matching the dashboard's out-of-stock-only behavior.
+Fractionated prices use the same two-decimal BRL format in tables and mobile cards.
+Whole-bottle prices and the sales cart/summary also use Brazilian decimal and
+thousands separators, matching the sale confirmation.
+
+Run `npx tsc --noEmit --pretty false` for standalone TypeScript checking,
+`npm test -- --maxWorkers=2` for the Vitest suite and `npm run build` for
+production output.
 The suite includes export compatibility contracts as well as behavioral
 tests; export contracts alone do not establish interaction coverage.
 
 See [runtime-validation-report.md](runtime-validation-report.md) for QA
 evidence, desktop/mobile checks and limitations. Browser validation uses
-mocked APIs, not real backend persistence. A standalone TypeScript check
-was not performed; Vite build does not substitute for typechecking.
+mocked APIs, not real backend persistence. Vite build does not substitute
+for standalone TypeScript checking.
   

@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import type { SetStateAction } from "react";
 import type { NovoClienteModalFormValues } from "../models/sales.models";
 import { useRef, useState } from "react";
-import { formatTelefone } from "../../../shared/utils/masks";
+import { formatCpf, formatTelefone } from "../../../shared/utils/masks";
 export function useNovoClienteModalForm({
   onClose,
   onSave
@@ -14,18 +14,21 @@ export function useNovoClienteModalForm({
   const form = useForm<NovoClienteModalFormValues>({
     defaultValues: {
       nome: "",
+      cpf: "",
       telefone: "",
       email: ""
     }
   });
   const {
     nome,
+    cpf,
     telefone,
     email
   } = form.watch();
   const setNome = (value: SetStateAction<NovoClienteModalFormValues["nome"]>) => form.setValue("nome", typeof value === "function" ? value(form.getValues("nome")) : value, {
     shouldDirty: true
   });
+  const setCpf = (value: string) => form.setValue("cpf", formatCpf(value), { shouldDirty: true });
   const setTelefone = (value: SetStateAction<NovoClienteModalFormValues["telefone"]>) => form.setValue("telefone", formatTelefone(typeof value === "function" ? value(form.getValues("telefone")) : value), {
     shouldDirty: true
   });
@@ -58,8 +61,10 @@ export function useNovoClienteModalForm({
   };
   return {
     nome,
+    cpf,
     telefone,
     setNome,
+    setCpf,
     setTelefone,
     errors,
     setErrors,

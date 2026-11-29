@@ -7,7 +7,7 @@ import { SalesPage } from "./SalesPage";
 
 vi.mock("../../core/services/http-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 
-const product = { id: 42, nome: "Perfume remoto", precoVenda: 45, estoqueAtual: 4, status: 1 };
+const product = { id: 42, nome: "Perfume remoto", precoVenda: 45, estoqueAtual: 4, status: 1, tipoProduto: "PERFUME" };
 const customer = { id: 81, nome: "Cliente remoto", email: "cliente@example.test", telefone: "11999998888", status: 1 };
 
 async function renderLoaded() {
@@ -89,12 +89,32 @@ describe("Sales backend integration", () => {
     expect(apiClient.post).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the same Brazilian currency format in the cart, summary and confirmation", async () => {
+    const pricedProduct = { ...product, precoVenda: 1199.8 };
+    vi.mocked(apiClient.get).mockImplementation(async url => {
+      if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
+      if (url === "/produtos") return { data: { content: [pricedProduct], totalPages: 1 } };
+      if (url === "/vendas/itens-busca") return { data: [pricedProduct] };
+      throw new Error(`Unexpected endpoint: ${url}`);
+    });
+    const user = userEvent.setup();
+    await renderLoaded();
+    await fillSale(user);
+    const cart = screen.getByRole("heading", { name: "Carrinho" }).closest<HTMLElement>("[data-tour]")!;
+    const summary = screen.getByRole("heading", { name: "Resumo da venda" }).closest<HTMLElement>("[data-tour]")!;
+    expect(within(cart).getAllByText("R$ 1.199,80")).toHaveLength(2);
+    expect(within(summary).getAllByText("R$ 1.199,80")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Registrar venda" }));
+    expect(within(screen.getByRole("dialog", { name: "Confirmar venda" })).getAllByText("R$ 1.199,80")).toHaveLength(3);
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
   it("shows category names next to products with the same name in cart search", async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url) => {
       if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
       if (url === "/produtos") return { data: { content: [
-        { ...product, nome: "Sauvage", categoriaNome: "Perfume" },
-        { ...product, id: 43, nome: "Sauvage", categoriaNome: "Body Splash" },
+        { ...product, nome: "Sauvage", categoriaNome: "Amadeirados" },
+        { ...product, id: 43, nome: "Sauvage", categoriaNome: "Floral", tipoProduto: "BODY_SPLASH" },
       ], totalPages: 1 } };
       throw new Error(`Unexpected endpoint: ${url}`);
     });
@@ -110,13 +130,52 @@ describe("Sales backend integration", () => {
     expect(screen.getByRole("spinbutton", { name: "Quantidade de Sauvage" })).toHaveValue(1);
   });
 
+  it("disables the fractionated presentation when no price is registered", async () => {
+    const user = userEvent.setup();
+    await renderLoaded();
+    await user.type(screen.getByPlaceholderText("Buscar produto..."), "Perfume");
+    await user.click(screen.getByRole("button", { name: /^Perfume remoto Perfume/ }));
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/vendas/itens-busca", { params: { nome: "Perfume remoto" } }));
+    expect(screen.getByRole("button", { name: "Completo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Fracionado" })).toBeDisabled();
+  });
+
+  it("keeps a fraction and a full product with the same numeric ID as separate cart items", async () => {
+    const perfume = { ...product, id: 1, nome: "Sauvage" };
+    const other = { ...product, id: 1002, nome: "Outro perfume" };
+    vi.mocked(apiClient.get).mockImplementation(async (url, config) => {
+      if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
+      if (url === "/produtos") return { data: { content: [perfume, other], totalPages: 1 } };
+      if (url === "/vendas/itens-busca") return { data: typeof config?.params === "object" && config.params !== null && "nome" in config.params && config.params.nome === "Sauvage"
+        ? [perfume, { id: 1002, produtoBaseId: 1, volumeMl: 2, tipoProduto: "PERFUME", nome: "Decant Sauvage 2ml", precoVenda: 20, estoqueAtual: null, status: null }]
+        : [other] };
+      throw new Error(`Unexpected endpoint: ${url}`);
+    });
+    const user = userEvent.setup();
+    await renderLoaded();
+    await user.type(screen.getByPlaceholderText("Buscar produto..."), "Sauvage");
+    await user.click(screen.getByRole("button", { name: /^Sauvage Perfume/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Fracionado" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Fracionado" }));
+    await selectVolume(user, "2ml");
+    await user.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
+    await user.type(screen.getByPlaceholderText("Buscar produto..."), "Outro");
+    await addCompleteProduct(user, /^Outro perfume Perfume/);
+    expect(screen.getByLabelText("Quantidade de Decant Sauvage 2ml")).toHaveValue(1);
+    expect(screen.getByLabelText("Quantidade de Outro perfume")).toHaveValue(1);
+    expect(screen.getByText("2 item(s)")).toBeInTheDocument();
+  });
+
   it("shows fractionated volume badges and keeps the presentation visible in the cart", async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url) => {
       if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
-      if (url === "/produtos") return { data: { content: [product], totalPages: 1 } };
+      if (url === "/produtos") return { data: { content: [
+        { ...product, nome: "Sauvage" },
+        { ...product, id: 43, nome: "Sauvage", tipoProduto: "BODY_SPLASH" },
+      ], totalPages: 1 } };
       if (url === "/vendas/itens-busca") return { data: [
-        { id: 1002, nome: "Decant Sauvage 2ml", precoVenda: 49.9, volume: null, estoqueAtual: null, status: null },
-        { id: 4010, nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, volume: null, estoqueAtual: null, status: null },
+        { id: 42002, produtoBaseId: 42, volumeMl: 2, tipoProduto: "PERFUME", nome: "Decant Sauvage 2ml", precoVenda: 49.9, volume: null, estoqueAtual: null, status: null },
+        { id: 43010, produtoBaseId: 43, volumeMl: 10, tipoProduto: "BODY_SPLASH", nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, volume: null, estoqueAtual: null, status: null },
       ] };
       throw new Error(`Unexpected endpoint: ${url}`);
     });
@@ -126,15 +185,19 @@ describe("Sales backend integration", () => {
     const decant = await screen.findByRole("button", { name: /^Sauvage Perfume/ });
     expect(decant).toBeEnabled();
     expect(decant).not.toHaveTextContent("em est.");
-    expect(apiClient.get).toHaveBeenCalledWith("/vendas/itens-busca", { params: { nome: "Sauvage" } });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/vendas/itens-busca", { params: { nome: "Sauvage" } }));
     await user.click(decant);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Fracionado" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Fracionado" }));
     expect(screen.getByRole("button", { name: "Adicionar ao carrinho" })).toBeDisabled();
     await selectVolume(user, "2ml");
-    expect(screen.getByText("R$ 49.90", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("R$ 49,90", { selector: "p" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
-    await user.type(screen.getByPlaceholderText("Buscar produto..."), "Body Splash");
+    await user.type(screen.getByPlaceholderText("Buscar produto..."), "Sauvage");
     const bodySplash = await screen.findByRole("button", { name: /^Sauvage Body Splash/ });
     await user.click(bodySplash);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Fracionado" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Fracionado" }));
     await selectVolume(user, "10ml");
     await user.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
     expect(screen.getByRole("spinbutton", { name: "Quantidade de Decant Sauvage 2ml" })).toHaveValue(1);
@@ -146,14 +209,16 @@ describe("Sales backend integration", () => {
   });
 
   it("selects presentation and volume, resets volume on mode changes and posts the exact variant IDs", async () => {
-    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Perfume" };
-    const bodySplash = { ...product, id: 43, nome: "Sauvage", categoriaNome: "Body Splash" };
+    const perfume = { ...product, nome: "Sauvage", categoriaNome: "Amadeirados" };
+    const bodySplash = { ...product, id: 43, nome: "Sauvage", categoriaNome: "Floral", tipoProduto: "BODY_SPLASH" };
     const items = [
       perfume,
       bodySplash,
-      { id: 1002, nome: "Decant Sauvage 2ml", precoVenda: 49.9, estoqueAtual: null, status: null },
-      { id: 1005, nome: "Decant Sauvage 5ml", precoVenda: 89.9, estoqueAtual: null, status: null },
-      { id: 4010, nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, estoqueAtual: null, status: null },
+      { id: 42002, produtoBaseId: 42, volumeMl: 2, tipoProduto: "PERFUME", nome: "Decant Sauvage 2ml", precoVenda: 49.9, estoqueAtual: null, status: null },
+      { id: 42003, produtoBaseId: 42, volumeMl: 3, tipoProduto: "PERFUME", nome: "Decant Sauvage 3ml", precoVenda: 69.9, estoqueAtual: null, status: null },
+      { id: 42005, produtoBaseId: 42, volumeMl: 5, tipoProduto: "PERFUME", nome: "Decant Sauvage 5ml", precoVenda: 89.9, estoqueAtual: null, status: null },
+      { id: 42010, produtoBaseId: 42, volumeMl: 10, tipoProduto: "PERFUME", nome: "Decant Sauvage 10ml", precoVenda: 119.9, estoqueAtual: null, status: null },
+      { id: 43010, produtoBaseId: 43, volumeMl: 10, tipoProduto: "BODY_SPLASH", nome: "Body Splash Sauvage 10ml", precoVenda: 69.9, estoqueAtual: null, status: null },
     ];
     vi.mocked(apiClient.get).mockImplementation(async (url) => {
       if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
@@ -164,13 +229,18 @@ describe("Sales backend integration", () => {
     const user = userEvent.setup();
     await renderLoaded();
     await user.type(screen.getByPlaceholderText("Buscar produto..."), "Sauvage");
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/vendas/itens-busca", { params: { nome: "Sauvage" } }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Sauvage Perfume/ })).toHaveLength(1));
+    expect(screen.getAllByRole("button", { name: /^Sauvage Body Splash/ })).toHaveLength(1);
+    expect(screen.queryByText("Amadeirados")).not.toBeInTheDocument();
+    expect(screen.queryByText("Floral")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Sauvage Perfume/ }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Fracionado" })).toBeEnabled());
     expect(screen.getByRole("button", { name: "Completo" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Fracionado" }));
     expect(screen.getByRole("button", { name: "Adicionar ao carrinho" })).toBeDisabled();
     await selectVolume(user, "5ml");
-    expect(screen.getByText("R$ 89.90", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("R$ 89,90", { selector: "p" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Completo" }));
     expect(screen.queryByLabelText(/Volume/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Fracionado" }));
@@ -200,9 +270,9 @@ describe("Sales backend integration", () => {
     await reviewAndConfirmSale(user);
     expect(await findToast("Venda registrada como finalizada.")).toBeInTheDocument();
     expect(apiClient.post).toHaveBeenCalledWith("/vendas", expect.objectContaining({ itens: [
-      { produtoId: 1002, quantidade: 1 },
+      { produtoId: 42, volumeMl: 2, quantidade: 1 },
       { produtoId: 42, quantidade: 1 },
-      { produtoId: 4010, quantidade: 1 },
+      { produtoId: 43, volumeMl: 10, quantidade: 1 },
     ] }));
   });
 
@@ -210,8 +280,9 @@ describe("Sales backend integration", () => {
     { category: "Perfume", itemId: 1002, nome: "Decant Sauvage 2ml", volume: "2ml" },
     { category: "Body Splash", itemId: 4010, nome: "Body Splash Sauvage 10ml", volume: "10ml" },
   ])("blocks only the exhausted complete $category and still allows its fractionated bottle", async ({ category, itemId, nome, volume }) => {
-    const exhaustedProduct = { ...product, nome: "Sauvage", categoriaNome: category, estoqueAtual: 0 };
-    const bottle = { id: itemId, nome, precoVenda: 49.9, estoqueAtual: null, status: null };
+    const tipoProduto = category === "Perfume" ? "PERFUME" : "BODY_SPLASH";
+    const exhaustedProduct = { ...product, nome: "Sauvage", categoriaNome: "Floral", tipoProduto, estoqueAtual: 0 };
+    const bottle = { id: itemId, nome, produtoBaseId: 42, volumeMl: parseInt(volume), tipoProduto, precoVenda: 49.9, estoqueAtual: null, status: null };
     vi.mocked(apiClient.get).mockImplementation(async (url) => {
       if (url === "/clientes") return { data: { content: [customer], totalPages: 1 } };
       if (url === "/produtos") return { data: { content: [exhaustedProduct], totalPages: 1 } };
@@ -261,7 +332,7 @@ describe("Sales backend integration", () => {
     await user.type(screen.getByPlaceholderText("Buscar produto..."), "Perfume");
     await addCompleteProduct(user, /^Perfume remoto/);
     await user.type(screen.getByPlaceholderText("0"), "10");
-    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("81.00");
+    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("81,00");
     await reviewAndConfirmSale(user);
     expect(await screen.findByText("Venda registrada como finalizada.")).toBeInTheDocument();
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/vendas", { clienteId: 81, forma: "Pix", tipoVenda: "PRESENCIAL", desconto: 10, tipoDesconto: "PERCENTUAL", itens: [{ produtoId: 42, quantidade: 2 }] });
@@ -284,7 +355,7 @@ describe("Sales backend integration", () => {
     await user.click(screen.getByRole("button", { name: channel }));
     await user.click(screen.getByRole("button", { name: /Valor fixo/ }));
     fireEvent.change(screen.getByPlaceholderText("0"), { target: { value: "5" } });
-    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("52.50");
+    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("52,50");
     await user.click(screen.getByRole("button", { name: "Registrar venda" }));
     const modal = within(screen.getByRole("dialog", { name: "Confirmar venda" }));
     expect(modal.getByText(`Online - ${channel}`)).toBeInTheDocument();
@@ -318,7 +389,7 @@ describe("Sales backend integration", () => {
     await user.click(screen.getByRole("button", { name: "Voltar para alterar" }));
     await user.click(screen.getByRole("button", { name: "Presencial" }));
     expect(screen.queryByLabelText("Valor do frete (R$)")).not.toBeInTheDocument();
-    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("45.00");
+    expect(screen.getByText("Total", { selector: "span" }).parentElement).toHaveTextContent("45,00");
     await reviewAndConfirmSale(user);
     expect(await findToast("Venda registrada como finalizada.")).toBeInTheDocument();
     expect(apiClient.post).toHaveBeenLastCalledWith("/vendas", expect.not.objectContaining({ frete: expect.anything() }));
@@ -411,20 +482,26 @@ describe("Sales backend integration", () => {
     await renderLoaded();
     await user.click(screen.getByRole("button", { name: "Cadastrar novo cliente" }));
     const modal = within(screen.getByRole("dialog"));
-    await user.click(modal.getByRole("button", { name: "Cadastrar", exact: true }));
+    await user.click(modal.getByRole("button", { name: "Cadastrar" }));
+    expect(modal.getByText("Informe um CPF válido.")).toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
     await user.type(modal.getByLabelText(/Nome completo/), "Nova cliente");
     await user.type(modal.getByLabelText(/Telefone/), "11999997777");
     expect(modal.getByLabelText(/Telefone/)).toHaveValue("(11) 99999-7777");
     await user.type(modal.getByLabelText(/E-mail/), "nova@example.test");
+    await user.click(modal.getByRole("button", { name: "Cadastrar" }));
+    expect(modal.getByText("Informe um CPF válido.")).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    await user.type(modal.getByLabelText(/CPF/), "52998224725");
+    expect(modal.getByLabelText(/CPF/)).toHaveValue("529.982.247-25");
     vi.mocked(apiClient.post).mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } });
-    await user.click(modal.getByRole("button", { name: "Cadastrar", exact: true }));
+    await user.click(modal.getByRole("button", { name: "Cadastrar" }));
     expect(await modal.findByRole("alert")).toHaveTextContent("Conflito");
     expect(modal.getByLabelText(/Nome completo/)).toHaveValue("Nova cliente");
     vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { id: 501, nome: "Nova cliente", telefone: "11999997777", email: "nova@example.test", status: 1 } });
-    await user.click(modal.getByRole("button", { name: "Cadastrar", exact: true }));
+    await user.click(modal.getByRole("button", { name: "Cadastrar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(apiClient.post).toHaveBeenCalledWith("/clientes", { nome: "Nova cliente", telefone: "11999997777", email: "nova@example.test" });
+    expect(apiClient.post).toHaveBeenCalledWith("/clientes", { nome: "Nova cliente", cpf: "52998224725", telefone: "11999997777", email: "nova@example.test" });
     await user.type(screen.getByPlaceholderText("Buscar produto..."), "Perfume");
     await addCompleteProduct(user, /^Perfume remoto/);
     await user.selectOptions(screen.getByRole("combobox"), "Pix");

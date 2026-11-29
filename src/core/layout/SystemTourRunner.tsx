@@ -113,7 +113,13 @@ export function SystemTourRunner({ steps, onFinish }: SystemTourRunnerProps) {
       if (step.beforeTargetSelector && !prepared) {
         const activator = document.querySelector<HTMLElement>(step.beforeTargetSelector);
         if (activator) {
-          if (activator.getAttribute("aria-pressed") !== "true") activator.click();
+          if (activator.getAttribute("aria-pressed") !== "true" && activator.getAttribute("aria-selected") !== "true") {
+            if (activator.getAttribute("role") === "tab") {
+              activator.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+            } else {
+              activator.click();
+            }
+          }
           prepared = true;
         }
       } else {

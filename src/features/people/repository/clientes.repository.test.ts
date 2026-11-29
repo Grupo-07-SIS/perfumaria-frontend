@@ -31,6 +31,7 @@ const endereco = {
 };
 const payload = {
   nome: "Ana Lima",
+  cpf: "52998224725",
   telefone: "11999990000",
   email: "ana@example.test",
   endereco,

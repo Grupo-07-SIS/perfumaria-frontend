@@ -5,6 +5,7 @@ export type CepAddress = Pick<Endereco, "logradouro" | "bairro" | "cidade" | "uf
 export interface Cliente {
   id: number;
   nome: string;
+  cpf?: string | null;
   email: string;
   telefone: string;
   endereco: Endereco;
@@ -50,10 +51,11 @@ export interface FornecedorModalProps {
 export interface FuncionarioModalProps {
   data?: Funcionario;
   onClose: () => void;
-  onSave: (d: Omit<FuncionarioModalFormValues, "confirmSenha">) => void | Promise<void>;
+  onSave: (d: FuncionarioSaveValues) => void | Promise<void>;
 }
 export interface ClienteModalFormValues {
   nome: string;
+  cpf: string;
   telefone: string;
   email: string;
   endereco: Endereco;
@@ -72,3 +74,4 @@ export interface FuncionarioModalFormValues {
   senha: string;
   confirmSenha: string;
 }
+export type FuncionarioSaveValues = Omit<FuncionarioModalFormValues, "confirmSenha" | "senha"> & Pick<Funcionario, "senha">;

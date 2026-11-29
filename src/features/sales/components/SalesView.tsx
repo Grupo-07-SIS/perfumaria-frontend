@@ -9,8 +9,10 @@ import { PeractField } from "../../../shared/components/peract-field";
 import { PeractLabel } from "../../../shared/components/peract-label";
 import { PeractNativeSelect, PeractSelectRoot, PeractSelectTrigger, PeractSelectValue, PeractSelectContent, PeractSelectItem } from "../../../shared/components/peract-select";
 import { pagamentos } from "../config/sales.config";
+import { catalogItemKey } from "../services/sales.service";
 import { NovoClienteModal } from "./NovoClienteModal";
 import { SaleConfirmationModal } from "./SaleConfirmationModal";
+import { formatCurrency } from "../../../shared/utils/currency";
 export function SalesView({
   createCustomer,
   loading,
@@ -63,7 +65,6 @@ export function SalesView({
   setShowNovoCliente,
   clientesFiltrados,
   catalogoFiltrado,
-  addToCart,
   updateQty,
   removeItem,
   subtotal,
@@ -248,21 +249,21 @@ export function SalesView({
                 <PeractSelectRoot value={selectedVariantId} onValueChange={setSelectedVariantId} disabled={saving}>
                   <PeractSelectTrigger id="sale-item-volume" aria-required="true" className="min-h-11 peract-border-color peract-radius-lg">
                     <PeractSelectValue placeholder="Selecionar volume...">
-                      {selectedItem && <span className="flex items-center gap-3 min-w-0"><PeractBadge variant="secondary">{selectedItem.volumetria ?? selectedItem.nome}</PeractBadge><span className="peract-font-color-muted">R$ {selectedItem.preco.toFixed(2)}</span></span>}
+                      {selectedItem && <span className="flex items-center gap-3 min-w-0"><PeractBadge variant="secondary">{selectedItem.volumetria ?? selectedItem.nome}</PeractBadge><span className="peract-font-color-muted">{formatCurrency(selectedItem.preco)}</span></span>}
                     </PeractSelectValue>
                   </PeractSelectTrigger>
                   <PeractSelectContent position="popper" sideOffset={4} className="peract-bg-card peract-border-color peract-radius-lg shadow-lg w-[var(--radix-select-trigger-width)]">
                     {selectedGroup.items.filter(item => item.tipo !== "produto").map(item => <PeractSelectItem key={item.id} value={String(item.id)} disabled={item.estoqueAtual !== undefined && item.estoqueAtual <= 0} className="min-h-11 py-3 pl-3 pr-9 border-b last:border-b-0 peract-border-color focus:bg-amber-50 data-[state=checked]:bg-amber-50 [&>span:last-child]:w-full">
                       <span className="flex w-full min-w-0 items-center justify-between gap-3">
                         <span className="text-sm font-medium peract-font-color-default">{item.volumetria ?? item.nome}</span>
-                        <span className="shrink-0 text-sm font-medium peract-font-color-accent">R$ {item.preco.toFixed(2)}</span>
+                        <span className="shrink-0 text-sm font-medium peract-font-color-accent">{formatCurrency(item.preco)}</span>
                       </span>
                     </PeractSelectItem>)}
                   </PeractSelectContent>
                 </PeractSelectRoot>
               </PeractField>}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-medium peract-font-color-default">{selectedItem ? `R$ ${selectedItem.preco.toFixed(2)}` : ""}</p>
+                <p className="text-sm font-medium peract-font-color-default">{selectedItem ? formatCurrency(selectedItem.preco) : ""}</p>
                 <PeractButtonPrimitive onClick={confirmItemSelection} disabled={!canAddSelectedItem} variant="plain" size="plain" className="flex items-center justify-center gap-2 min-h-10 px-3 py-2 rounded-lg peract-bg-accent text-white text-sm disabled:opacity-40"><Plus size={16} /> Adicionar ao carrinho</PeractButtonPrimitive>
               </div>
             </div>}
@@ -301,7 +302,7 @@ export function SalesView({
                   <div className="col-span-1"></div>
                 </div>
                 <div className="divide-y divide-gray-50">
-                  {cart.map(item => <div key={item.catalogItem.id} className="grid grid-cols-12 gap-2 px-4 py-3 items-center">
+                  {cart.map(item => <div key={catalogItemKey(item.catalogItem)} className="grid grid-cols-12 gap-2 px-4 py-3 items-center">
                       <div className="col-span-12 sm:col-span-5">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="min-w-0 text-sm font-medium peract-font-color-default break-words">{item.catalogItem.nomeExibicao ?? item.catalogItem.nome}</p>
@@ -310,17 +311,16 @@ export function SalesView({
                         <p className="text-xs peract-font-color-muted">{item.catalogItem.apresentacao ?? item.catalogItem.categoriaNome ?? "Produto completo"}</p>
                       </div>
                       <div className="col-span-4 sm:col-span-2 flex items-center justify-center">
-                        <PeractInputControl aria-label={`Quantidade de ${item.catalogItem.nome}`} type="number" min={1} max={item.catalogItem.estoqueAtual} step={1} value={item.quantidade} onChange={e => updateQty(item.catalogItem.id, Number(e.target.value))} className="w-16 border peract-border-color rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:border-[#70243f]" />
+                        <PeractInputControl aria-label={`Quantidade de ${item.catalogItem.nome}`} type="number" min={1} max={item.catalogItem.estoqueAtual} step={1} value={item.quantidade} onChange={e => updateQty(catalogItemKey(item.catalogItem), Number(e.target.value))} className="w-16 border peract-border-color rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:border-[#70243f]" />
                       </div>
                       <div className="col-span-3 sm:col-span-2 text-sm text-gray-600 text-right">
-                        R$ {item.catalogItem.preco.toFixed(2)}
+                        {formatCurrency(item.catalogItem.preco)}
                       </div>
                       <div className="col-span-4 sm:col-span-2 text-sm font-medium text-right peract-font-color-default">
-                        R${" "}
-                        {(item.catalogItem.preco * item.quantidade).toFixed(2)}
+                        {formatCurrency(item.catalogItem.preco * item.quantidade)}
                       </div>
                       <div className="col-span-1 flex justify-end">
-                        <PeractButtonPrimitive onClick={() => removeItem(item.catalogItem.id)} className="p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-500 transition-colors" variant="plain" size="plain" aria-label="Excluir">
+                        <PeractButtonPrimitive onClick={() => removeItem(catalogItemKey(item.catalogItem))} className="p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-500 transition-colors" variant="plain" size="plain" aria-label="Excluir">
                           <Trash2 size={14} />
                         </PeractButtonPrimitive>
                       </div>
@@ -368,21 +368,21 @@ export function SalesView({
                 <span>
                   Subtotal ({cart.reduce((a, i) => a + i.quantidade, 0)} itens)
                 </span>
-                <span>R$ {subtotal.toFixed(2)}</span>
+                <span>{formatCurrency(subtotal)}</span>
               </div>
               {descontoAplicado > 0 && <div className="flex justify-between text-sm text-green-600">
                   <span className="flex items-center gap-1">
                     <Tag size={12} /> Desconto
                   </span>
-                  <span>- R$ {descontoAplicado.toFixed(2)}</span>
+                  <span>- {formatCurrency(descontoAplicado)}</span>
                 </div>}
               {isOnline && <div className="flex justify-between text-sm peract-font-color-muted">
                 <span>Frete</span>
-                <span>R$ {freteVal.toFixed(2)}</span>
+                <span>{formatCurrency(freteVal)}</span>
               </div>}
               <div className="flex justify-between font-medium pt-1 border-t peract-border-color peract-font-color-default">
                 <span className="text-sm">Total</span>
-                <span className="text-base">R$ {total.toFixed(2)}</span>
+                <span className="text-base">{formatCurrency(total)}</span>
               </div>
             </div>
 
@@ -415,7 +415,7 @@ export function SalesView({
                 <PeractInputControl type="number" min={0} max={tipoDesconto === "percentual" ? 100 : undefined} step={0.01} value={desconto} onChange={e => setDesconto(e.target.value)} placeholder="0" className="w-full border peract-border-color rounded-lg pl-8 pr-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-[#70243f]" />
               </div>
               {descontoAplicado > 0 && <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
-                  <Tag size={10} /> Desconto de R$ {descontoAplicado.toFixed(2)}{" "}
+                  <Tag size={10} /> Desconto de {formatCurrency(descontoAplicado)}{" "}
                   aplicado
                 </p>}
             </PeractField>

@@ -17,6 +17,7 @@ interface ProductFormModalProps {
   onSave: (formData: ProductFormData) => Promise<void>;
   submitting: boolean;
   title: string;
+  itemName?: "perfume" | "Body Splash";
 }
 const DEFAULT_FORM_VALUES: ProductFormData = {
   categoriaId: "",
@@ -38,7 +39,8 @@ export function ProductFormModal({
   onClose,
   onSave,
   submitting,
-  title
+  title,
+  itemName = "perfume"
 }: ProductFormModalProps) {
   const [success, setSuccess] = useState(false);
   const {
@@ -98,7 +100,7 @@ export function ProductFormModal({
       setSuccess(true);
       window.setTimeout(onClose, 1200);
     } catch {
-      setError("root", { message: "Não foi possível salvar o produto." });
+      setError("root", { message: `Não foi possível salvar o ${itemName}.` });
     }
   });
   const salePrice = watchedSalePrice ? parseDecimal(watchedSalePrice) : 0;
@@ -114,16 +116,16 @@ export function ProductFormModal({
         <form className="flex flex-col gap-4 p-4" onSubmit={submitForm}>
           {errors.root?.message ? <PeractAlert variant="destructive">{errors.root.message}</PeractAlert> : null}
           {success ? <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700" role="status">
-              <CheckCircle size={16} /> Produto salvo com sucesso!
+              <CheckCircle size={16} /> {itemName === "perfume" ? "Perfume" : itemName} salvo com sucesso!
             </div> : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Controller control={control} name="nome" rules={{
-            required: "O nome do produto é obrigatório."
+            required: `O nome do ${itemName} é obrigatório.`
           }} render={({
             field
-          }) => <PeractInput autoFocus errorText={errors.nome?.message} onValueChange={field.onChange} placeholder="Ex: Chanel N°5" required type="text" validation={errors.nome ? "invalid" : "non-validation"} value={field.value}>Nome do produto</PeractInput>} />
+          }) => <PeractInput autoFocus errorText={errors.nome?.message} onValueChange={field.onChange} placeholder={itemName === "perfume" ? "Ex: Chanel N°5" : "Ex: Lavanda"} required type="text" validation={errors.nome ? "invalid" : "non-validation"} value={field.value}>Nome do {itemName}</PeractInput>} />
             </div>
 
             <Controller control={control} name="marca" render={({
@@ -131,7 +133,7 @@ export function ProductFormModal({
         }) => <PeractInput onValueChange={field.onChange} placeholder="Ex: Chanel" type="text" value={field.value}>Marca</PeractInput>} />
 
             <Controller control={control} name="categoriaId" rules={{
-          required: "A categoria do produto é obrigatória."
+          required: `A categoria do ${itemName} é obrigatória.`
         }} render={({
           field
         }) => <PeractSelect data={categories.map(category => ({
@@ -193,7 +195,7 @@ export function ProductFormModal({
               </div>
             </PeractLabel>
             {watchedHasVolume ? <div className="flex flex-col gap-3 border-t peract-border-color bg-[#FAFAFA] px-4 pb-4 pt-2">
-                <p className="text-xs peract-font-color-muted">Informe a capacidade do produto e a unidade de medida</p>
+                <p className="text-xs peract-font-color-muted">Informe a capacidade do {itemName} e a unidade de medida</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Controller control={control} name="volume" rules={{
               validate: value => !watchedHasVolume || parseDecimal(value) > 0 || "Informe um volume válido."

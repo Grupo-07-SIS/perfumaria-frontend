@@ -17,6 +17,9 @@ function figmaAssetResolver() {
 }
 
 export default defineConfig({
+  optimizeDeps: {
+    include: ['exceljs', 'pdfmake/build/pdfmake', 'pdfmake/build/vfs_fonts'],
+  },
   plugins: [
     figmaAssetResolver(),
     // The React and Tailwind plugins are both required for Make, even if

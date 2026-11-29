@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "../../core/services/http-client";
 import { OnlineOrdersPage } from "./OnlineOrdersPage";
+import type { OnlineOrderDto } from "./repository/dto/online-orders.dto";
 const { useAppMock } = vi.hoisted(() => ({ useAppMock: vi.fn() }));
 vi.mock("../../core/store/AppContext", () => ({ useApp: useAppMock }));
 
@@ -11,7 +12,7 @@ vi.mock("../../core/services/http-client", () => ({
   apiClient: { get: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-function makeOrder(id: number, canal: "WHATSAPP" | "SITE", tipoVenda = "ONLINE") {
+function makeOrder(id: number, canal: "WHATSAPP" | "SITE", tipoVenda: OnlineOrderDto["tipoVenda"] = "ONLINE"): OnlineOrderDto {
   return {
     id, clienteNome: `Pedido teste ${canal.toLowerCase()}`, dataHoraVenda: "2026-09-22T10:00:00",
     forma: "PIX", valorFinal: 100, frete: 15, desconto: 5, status: "PENDENTE",
@@ -30,7 +31,7 @@ beforeEach(() => {
     const id = Number(url.split("/").at(-1));
     return { data: url === "/vendas/pedidos-online" ? { content: orders, totalPages: 1 } : orders.find(o => o.id === id) };
   }) as never);
-  vi.mocked(apiClient.patch).mockImplementation((async (url: string, body: { status?: string; codigoRastreio?: string }) => {
+  vi.mocked(apiClient.patch).mockImplementation((async (url: string, body: { status?: OnlineOrderDto["status"]; codigoRastreio?: string }) => {
     const id = Number(url.match(/\/(\d+)(?:\/finalizar)?$/)?.[1]);
     const order = orders.find(o => o.id === id)!;
     const status = url.endsWith("/finalizar") ? "FINALIZADA" : body.status!;
@@ -221,7 +222,7 @@ describe("OnlineOrders", () => {
     expect(await screen.findByRole("dialog", { name: "Pedido Online" })).toHaveTextContent("BR123456789BR");
     await user.click(within(screen.getByRole("dialog", { name: "Pedido Online" })).getAllByRole("button", { name: "Fechar" }).at(-1)!);
     await user.click(within(orderRow("whatsapp")).getByRole("button", { name: "Desfazer" }));
-    await user.click(screen.getByRole("button", { name: "Pendentes", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Pendentes" }));
     expect(await screen.findByRole("row", { name: /Pedido teste whatsapp/ })).not.toHaveTextContent("BR123456789BR");
     expect(apiClient.patch).toHaveBeenLastCalledWith("/vendas/1042", { status: "PENDENTE" });
     expect(apiClient.delete).toHaveBeenCalledWith("/vendas/1042/codigo-rastreio");
@@ -234,7 +235,7 @@ describe("OnlineOrders", () => {
     orders[0].codigoRastreio = "BR123456789BR";
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("DELETE_FAILED"));
     render(<OnlineOrdersPage />);
-    await user.click(screen.getByRole("button", { name: "Finalizados", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Finalizados" }));
     await screen.findByRole("row", { name: /Pedido teste whatsapp/ });
     await user.click(within(orderRow("whatsapp")).getByRole("button", { name: "Desfazer" }));
 
@@ -249,7 +250,7 @@ describe("OnlineOrders", () => {
     orders[0].status = "FINALIZADA";
     orders[0].codigoRastreio = "BR123456789BR";
     render(<OnlineOrdersPage />);
-    await user.click(screen.getByRole("button", { name: "Finalizados", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Finalizados" }));
     await screen.findByRole("row", { name: /Pedido teste whatsapp/ });
     await user.click(within(orderRow("whatsapp")).getByRole("button", { name: "Cancelar pedido" }));
     await user.click(within(screen.getByRole("dialog", { name: "Cancelar Pedido" })).getByRole("button", { name: "Cancelar pedido" }));
@@ -280,7 +281,7 @@ describe("OnlineOrders", () => {
     expect(dialog.getByLabelText("Código de rastreio (opcional)")).not.toBeRequired();
     await user.click(dialog.getByRole("button", { name: "Finalizar pedido" }));
     expect(apiClient.patch).toHaveBeenCalledWith("/vendas/pedidos-online/1042/finalizar", {});
-    await user.click(screen.getByRole("button", { name: "Finalizados", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Finalizados" }));
     expect(orderRow("whatsapp")).toHaveTextContent("Finalizado");
   });
 
@@ -288,7 +289,7 @@ describe("OnlineOrders", () => {
     const user = userEvent.setup();
     orders[1].status = "FINALIZADA";
     await renderOrders();
-    await user.click(screen.getByRole("button", { name: "Finalizados", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Finalizados" }));
     await user.click(within(orderRow("site")).getByRole("button", { name: "Desfazer" }));
 
     expect(apiClient.patch).toHaveBeenLastCalledWith("/vendas/1037", { status: "PENDENTE" });

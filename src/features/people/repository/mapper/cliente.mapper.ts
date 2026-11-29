@@ -7,6 +7,7 @@ export function toClienteModel(dto: ClienteResponseDto): Cliente {
   return {
     id: dto.id,
     nome: dto.nome,
+    cpf: dto.cpf,
     telefone: dto.telefone,
     email: dto.email,
     endereco: { ...EMPTY_ENDERECO, ...dto.endereco },
@@ -18,6 +19,7 @@ export function toClienteModel(dto: ClienteResponseDto): Cliente {
 export function toClienteRequestDto(values: ClienteModalFormValues): ClienteRequestDto {
   return {
     nome: values.nome,
+    cpf: onlyDigits(values.cpf),
     telefone: onlyDigits(values.telefone),
     email: values.email,
     endereco: values.endereco,

@@ -118,7 +118,7 @@ describe("people.service", () => {
   });
 
   describe("validateCliente", () => {
-    const valido = { nome: "Ana", telefone: "(11) 99999-0000", email: "ana@example.test", endereco };
+    const valido = { nome: "Ana", cpf: "529.982.247-25", telefone: "(11) 99999-0000", email: "ana@example.test", endereco };
 
     it("aceita telefone com DDD e e-mail valido", () => {
       expect(validateCliente(valido)).toEqual({});
@@ -131,6 +131,10 @@ describe("people.service", () => {
 
     it("exige nome e telefone", () => {
       expect(validateCliente({ ...valido, nome: " ", telefone: "" })).toEqual({ nome: "Obrigatório.", telefone: "Obrigatório." });
+    });
+
+    it.each(["", "123", "11111111111", "52998224726"])("rejeita CPF inválido: %s", cpf => {
+      expect(validateCliente({ ...valido, cpf }).cpf).toBe("Informe um CPF válido.");
     });
 
     it.each(["(11) 9999", "119"])("rejeita telefone incompleto: %s", telefone => {

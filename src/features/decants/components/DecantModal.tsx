@@ -30,7 +30,6 @@ export function DecantModal({
     saving,
     handleSave
   } = useDecantModalForm({
-    onClose,
     onSave,
     edit
   });

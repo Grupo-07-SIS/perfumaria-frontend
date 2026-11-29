@@ -2,7 +2,7 @@ import { PeractButtonPrimitive } from "../../shared/components/peract-button";
 import { useState } from "react";
 import { Navigate, Outlet, NavLink, useLocation } from "react-router";
 import logoImg from "../../assets/canal-perfumado-logo.svg";
-import { LayoutDashboard, Package, ChevronDown, ChevronRight, Menu, X, ChevronLeft, Droplets, ShoppingBag, Users, Settings, LogOut, ShieldCheck, UserCheck, Sparkles, FlaskConical, Tags, ClipboardPlus, History, ShoppingCart } from "lucide-react";
+import { LayoutDashboard, Package, ChevronDown, ChevronRight, Menu, X, ChevronLeft, ShoppingBag, Users, Settings, LogOut, ShieldCheck, UserCheck, Sparkles, FlaskConical, Tags, ClipboardPlus, History, ShoppingCart, FileDown } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { PeractButton } from "../../shared/components/peract-button";
 import { PeractTag } from "../../shared/components/peract-tag";
@@ -29,7 +29,7 @@ interface NavItem {
   }[];
 }
 const ALL_NAV_ITEMS: NavItem[] = [{
-  label: "Início",
+  label: "Painel",
   icon: <LayoutDashboard size={20} />,
   path: "/"
 }, {
@@ -45,13 +45,14 @@ const ALL_NAV_ITEMS: NavItem[] = [{
     path: "/bodysplash",
     icon: <Sparkles size={16} />
   }, {
-    label: "Decants",
-    path: "/decants",
-    icon: <Droplets size={16} />
-  }, {
     label: "Categorias",
     path: "/estoque/categorias",
     icon: <Tags size={16} />,
+    adminOnly: true
+  }, {
+    label: "Exportação de preços",
+    path: "/estoque/exportacao",
+    icon: <FileDown size={16} />,
     adminOnly: true
   }]
 }, {
@@ -91,8 +92,10 @@ function SidebarItem({
   onMobileClose?: () => void;
 }) {
   const location = useLocation();
-  const [open, setOpen] = useState(() => item.children ? item.children.some(child => location.pathname.startsWith(child.path)) : false);
-  const isChildActive = item.children?.some(child => location.pathname === child.path) ?? false;
+  const childActive = (child: NonNullable<NavItem["children"]>[number]) =>
+    location.pathname === child.path || (child.label === "Perfumes" && location.pathname === "/decants");
+  const [open, setOpen] = useState(() => item.children?.some(childActive) ?? false);
+  const isChildActive = item.children?.some(childActive) ?? false;
   if (item.path) {
     return <NavLink className="group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-150" end={item.path === "/"} onClick={onMobileClose} style={({
       isActive
@@ -131,7 +134,7 @@ function SidebarItem({
       {!collapsed && open ? <div className="animate-in fade-in-0 slide-in-from-top-1 duration-150 mt-1 ml-8 flex flex-col gap-1">
           {item.children?.map(child => <NavLink key={child.path} className="rounded-lg px-3 py-2 text-sm transition-all duration-150" onClick={onMobileClose} style={({
         isActive
-      }) => isActive ? {
+      }) => (isActive || childActive(child)) ? {
         background: `${C.accent}18`,
         color: C.accent,
         fontWeight: 500
@@ -161,7 +164,9 @@ export function AppLayout() {
     .filter(item => isAdmin || !item.adminOnly)
     .map(item => ({
       ...item,
-      children: item.children?.filter(child => isAdmin || !child.adminOnly),
+      children: item.children
+        ?.map(child => !isAdmin && child.label === "Perfumes" ? { ...child, path: "/decants", adminOnly: false } : child)
+        .filter(child => isAdmin || !child.adminOnly),
     }));
   const isAdminRoute = ALL_NAV_ITEMS.some(item => {
     const protectedPaths = item.adminOnly
@@ -172,10 +177,11 @@ export function AppLayout() {
   });
   const getPageTitle = () => {
     const path = location.pathname;
-    if (path === "/") return "Início";
+    if (path === "/") return "Painel";
     if (path === "/estoque/produtos") return "Estoque – Perfumes";
     if (path === "/estoque/categorias") return "Categorias";
-    if (path === "/decants") return "Decants";
+    if (path === "/estoque/exportacao") return "Exportação de preços";
+    if (path === "/decants") return "Estoque – Perfumes";
     if (path === "/bodysplash") return "Body Splash";
     if (path === "/vendas/registrar") return "Registrar Venda";
     if (path === "/vendas/historico") return "Histórico de Vendas";
@@ -193,7 +199,7 @@ export function AppLayout() {
   }
   if (!isAdmin && isAdminRoute) return <Navigate to="/" replace />;
   const pageTitle = getPageTitle();
-  const pageNavItem = ALL_NAV_ITEMS.find(item => item.path === location.pathname || item.children?.some(child => child.path === location.pathname));
+  const pageNavItem = navItems.find(item => item.path === location.pathname || item.children?.some(child => child.path === location.pathname || (child.label === "Perfumes" && location.pathname === "/decants")));
   const userName = currentUser.nome?.trim() || "Usuário";
   const userInitials = userName.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   return <div className="peract-bg-page flex h-screen overflow-hidden">

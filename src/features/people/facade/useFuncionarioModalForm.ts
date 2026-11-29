@@ -5,9 +5,8 @@ import type { FuncionarioModalFormValues, FuncionarioModalProps } from "../model
 import { useRef, useState } from "react";
 export function useFuncionarioModalForm({
   data,
-  onClose,
   onSave
-}: FuncionarioModalProps) {
+}: Pick<FuncionarioModalProps, "data" | "onSave">) {
   const form = useForm<FuncionarioModalFormValues>({
     defaultValues: {
       nome: data?.nome ?? "",

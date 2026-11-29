@@ -2,6 +2,7 @@ import type {
   Product,
   ProductCategoryOption,
   ProductFormData,
+  ProductType,
 } from "../../models/products.models";
 import type { ProductCategoryResponseDto } from "../dto/product-category-response.dto";
 import type { ProductRequestDto } from "../dto/product-request.dto";
@@ -37,13 +38,13 @@ export function toProductModel(dto: ProductResponseDto): Product {
   };
 }
 
-export function toProductRequestDto(formData: ProductFormData): ProductRequestDto {
+export function toProductRequestDto(formData: ProductFormData, tipoProduto: ProductType = "PERFUME"): ProductRequestDto {
   const requestDto: ProductRequestDto = {
     estoqueAtual: Number(formData.estoqueAtual),
     fkCategoria: Number(formData.categoriaId),
     nome: formData.nome.trim(),
     precoVenda: parseDecimal(formData.precoVenda),
-    tipoProduto: "PERFUME",
+    tipoProduto,
   };
 
   const marca = formData.marca.trim();

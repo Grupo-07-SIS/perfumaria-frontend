@@ -4,6 +4,7 @@ import { PRODUCTS_PAGE_SIZE } from "../config/products.config";
 import type { ProductCategoryResponseDto } from "./dto/product-category-response.dto";
 import type { ProductRequestDto } from "./dto/product-request.dto";
 import type { ProductPageDto, ProductResponseDto } from "./dto/product-response.dto";
+import type { ProductType } from "../models/products.models";
 
 interface ListProductsParams {
   categoriaId?: number;
@@ -47,6 +48,13 @@ export const productsRepository = {
     return requestData(
       apiClient.get<ProductCategoryResponseDto[]>("/categorias"),
       "PRODUCTS_CATEGORIES_LIST_FAILED",
+    );
+  },
+
+  async listCategoryIdsByProductType(tipoProduto: ProductType): Promise<number[]> {
+    return requestData(
+      apiClient.get<number[]>("/produtos/filtros/categorias", { params: { tipoProduto } }),
+      "PRODUCTS_CATEGORY_FILTERS_FAILED",
     );
   },
 

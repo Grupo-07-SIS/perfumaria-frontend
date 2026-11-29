@@ -7,7 +7,7 @@ vi.mock("../../core/auth/session.service", async importOriginal => {
 });
 vi.mock("../../core/services/auth.service", () => ({ authService: { logout } }));
 vi.mock("../../core/services/security-questions-status.service", () => ({ getSecurityQuestionsStatus: getStatus }));
-vi.mock("../../core/logging/logger", () => ({ logger: { info: vi.fn() } }));
+vi.mock("../../core/logging/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 import { AppProvider, useApp } from "./AppContext";
 import type { AuthSession } from "../../core/auth/auth.types";
 

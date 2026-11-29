@@ -1,8 +1,8 @@
 import { useHomeRepository } from "../repository/home.repository";
 import { useEffect, useState } from "react";
 import type { Period, SalesChannel } from "../models/home.models";
-import { dashboardRepository, type DashboardData, type DashboardDataResult, type DashboardOverviewResult, type DashboardSection, type DashboardSalesByChannelResult } from "../repository/dashboard.repository";
-import type { DashboardPeriodData } from "../repository/dto/dashboard.dto";
+import { dashboardRepository, type DashboardDataResult, type DashboardOverviewResult, type DashboardSection, type DashboardSalesByChannelResult } from "../repository/dashboard.repository";
+import type { DashboardData, DashboardPeriodData } from "../repository/dto/dashboard.dto";
 import { formatBrazilianDate, parseBrazilianDate, selectChannelSales } from "../services/home.service";
 export function useHomeFacade() {
   const { currentUser } = useHomeRepository();
@@ -18,7 +18,6 @@ export function useHomeFacade() {
   const [failedSections, setFailedSections] = useState<DashboardSection[]>([]);
   const [isDashboardLoading, setIsDashboardLoading] = useState(isAdmin);
   const [sales, setSales] = useState<DashboardOverviewResult["sales"]>([]);
-  const [customerCount, setCustomerCount] = useState(0);
   const [criticalCount, setCriticalCount] = useState(0);
   const [kpis, setKpis] = useState<DashboardOverviewResult["kpis"]>(null);
   const [isOverviewLoading, setIsOverviewLoading] = useState(isAdmin);
@@ -96,7 +95,6 @@ export function useHomeFacade() {
       setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] });
       setChartData([]);
       setSales([]);
-      setCustomerCount(0);
       setCriticalCount(0);
       setKpis(null);
       setFailedSections([]);
@@ -110,17 +108,15 @@ export function useHomeFacade() {
     dashboardRepository.listSalesOverview(period, customRange ?? undefined).then(result => {
       if (!isActive) return;
       setSales(result.sales);
-      setCustomerCount(result.customerCount);
       setCriticalCount(result.criticalCount);
       setKpis(result.kpis);
       setFailedSections(current => [...new Set([...current.filter(section => section !== "salesOverview" && section !== "customerCount" && section !== "recentSales"), ...result.failedSections])]);
     }).catch(() => {
       if (!isActive) return;
       setSales([]);
-      setCustomerCount(0);
       setCriticalCount(0);
       setKpis(null);
-      setFailedSections(current => [...new Set([...current, "salesOverview", "customerCount", "recentSales"])]);
+      setFailedSections(current => [...new Set<DashboardSection>([...current, "salesOverview", "customerCount", "recentSales"])]);
     }).finally(() => {
       if (isActive) setIsOverviewLoading(false);
     });
@@ -133,7 +129,7 @@ export function useHomeFacade() {
       if (!isActive) return;
       setDashboardData({ topProducts: [], criticalProducts: [], categoryData: [], productTypeData: [] });
       setChartData([]);
-      setFailedSections(current => [...new Set([...current.filter(section => section === "salesOverview" || section === "customerCount" || section === "recentSales"), "topProducts", "criticalProducts", "categoryData", "productTypeData"]) ]);
+      setFailedSections(current => [...new Set<DashboardSection>([...current.filter(section => section === "salesOverview" || section === "customerCount" || section === "recentSales"), "topProducts", "criticalProducts", "categoryData", "productTypeData"]) ]);
     }).finally(() => {
       if (isActive) setIsDashboardLoading(false);
     });

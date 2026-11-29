@@ -55,6 +55,7 @@ const clientesRemotos: Cliente[] = [
   {
     id: 1,
     nome: "Ana Lima",
+    cpf: "52998224725",
     email: "ana@email.com",
     telefone: "(11) 99999-1111",
     endereco: { cep: "01310-100", logradouro: "Rua das Flores", numero: "100", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP" },
@@ -188,7 +189,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     if (tipo === "fornecedor") await user.click(screen.getByRole("button", { name: /^Fornecedores/ }));
     const table = within(screen.getByRole("table", { name: tipo === "cliente" ? "Clientes" : "Fornecedores" }));
     const row = within(table.getByRole("row", { name: tipo === "cliente" ? /Ana Lima/ : /FrascosBR Ltda/ }));
-    expect(row.getByRole("cell", { name: "—", exact: true })).toBeInTheDocument();
+    expect(row.getByRole("cell", { name: "—" })).toBeInTheDocument();
     await user.click(row.getByRole("button", { name: "Editar" }));
     const dialog = within(screen.getByRole("dialog", { name: tipo === "cliente" ? "Editar Cliente" : "Editar Fornecedor" }));
     expect(dialog.getByLabelText("Logradouro")).toHaveValue("");
@@ -199,9 +200,10 @@ describe("People: caracterizacao de filtros e permissoes", () => {
   it("organiza clientes em tabela com contato, status, pedidos e acoes", async () => {
     await renderPeople();
     const table = within(screen.getByRole("table", { name: "Clientes" }));
-    expect(table.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Nome", "Status", "Telefone", "E-mail", "Endereço", "Pedidos", "Ações"]);
+    expect(table.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Nome", "CPF", "Status", "Telefone", "E-mail", "Endereço", "Pedidos", "Ações"]);
     const row = within(table.getByRole("row", { name: /Ana Lima/ }));
     expect(row.getByText("Ativo")).toBeInTheDocument();
+    expect(row.getByText("529.982.247-25")).toBeInTheDocument();
     expect(row.getByText("(11) 99999-1111")).toBeInTheDocument();
     expect(row.getByText("ana@email.com")).toBeInTheDocument();
     expect(row.getByText("12", { exact: true })).toBeInTheDocument();
@@ -251,6 +253,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
       vi.mocked(createCliente).mockImplementationOnce(async values => { await pending; return { id: 999, ...values, totalPedidos: 0 }; });
       await user.click(screen.getAllByRole("button", { name: "Novo cliente" })[0]);
       fireEvent.change(screen.getByPlaceholderText("Ex: Ana Lima"), { target: { value: "Cliente teste" } });
+      fireEvent.change(screen.getByLabelText(/CPF/), { target: { value: "52998224725" } });
       fireEvent.change(screen.getByPlaceholderText("(11) 99999-9999"), { target: { value: "11912345678" } });
       fireEvent.change(screen.getByPlaceholderText("cliente@email.com"), { target: { value: "cliente@example.test" } });
     }
@@ -282,7 +285,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     const label = aba === "clientes" ? "cliente(s)" : aba === "fornecedores" ? "fornecedor(es)" : "funcionário(s)";
     expect(screen.getAllByText(`Exibindo 1 a 10 de 25 ${label}`).length).toBeGreaterThan(0);
     expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(10);
-    await user.click(screen.getAllByRole("button", { name: "3", exact: true })[0]);
+    await user.click(screen.getAllByRole("button", { name: "3" })[0]);
     expect(screen.getAllByText(`Exibindo 21 a 25 de 25 ${label}`).length).toBeGreaterThan(0);
     expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(5);
     await user.type(screen.getByPlaceholderText(aba === "clientes" ? "Buscar cliente..." : aba === "fornecedores" ? "Buscar fornecedor..." : "Buscar funcionário..."), "p");
@@ -293,7 +296,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     const user = userEvent.setup();
     vi.mocked(fetchClientes).mockResolvedValue(Array.from({ length: 105 }, (_, index) => ({ ...clientesRemotos[0], id: index + 100, nome: index === 0 ? "Ana Lima" : `Cliente paginado ${index + 1}` })));
     await renderPeople();
-    for (const target of [4, 6, 8, 10, 11]) await user.click(screen.getByRole("button", { name: String(target), exact: true }));
+    for (const target of [4, 6, 8, 10, 11]) await user.click(screen.getByRole("button", { name: String(target) }));
     expect(screen.getByText("Exibindo 101 a 105 de 105 cliente(s)")).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveTextContent("Cliente paginado 105");
   });
@@ -304,6 +307,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     await user.click(screen.getAllByRole("button", { name: "Novo cliente" })[0]);
     const dialog = within(screen.getByRole("dialog", { name: "Novo Cliente" }));
     await user.type(dialog.getByPlaceholderText("Ex: Ana Lima"), "Cliente CEP");
+    await user.type(dialog.getByLabelText(/CPF/), "52998224725");
     await user.type(dialog.getByPlaceholderText("cliente@email.com"), "cep@example.test");
     await user.type(dialog.getByPlaceholderText("(11) 99999-9999"), "11912345678");
     await user.type(dialog.getByLabelText("Número"), "100");
@@ -344,6 +348,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     await user.click(screen.getAllByRole("button", { name: "Novo cliente" })[0]);
     const dialog = within(screen.getByRole("dialog", { name: "Novo Cliente" }));
     await user.type(dialog.getByPlaceholderText("Ex: Ana Lima"), "Cliente manual");
+    await user.type(dialog.getByLabelText(/CPF/), "52998224725");
     await user.type(dialog.getByPlaceholderText("cliente@email.com"), "manual@example.test");
     await user.type(dialog.getByPlaceholderText("(11) 99999-9999"), "11912345678");
     await user.type(dialog.getByLabelText("CEP"), "99999999");
@@ -391,6 +396,10 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     await user.type(screen.getByPlaceholderText("Ex: Ana Lima"), "Cliente teste");
     await user.type(screen.getByPlaceholderText("(11) 99999-9999"), "11912345678");
     await user.type(screen.getByPlaceholderText("cliente@email.com"), "cliente@example.test");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Salvar" }));
+    expect(screen.getByText("Informe um CPF válido.")).toBeInTheDocument();
+    expect(createCliente).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/CPF/), "52998224725");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByText("Cliente teste")).toBeInTheDocument();
@@ -696,7 +705,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     const user = userEvent.setup();
     vi.mocked(updateCliente).mockRejectedValueOnce(new Error("PEOPLE_CLIENTS_UPDATE_FAILED:500"));
     await renderPeople();
-    await user.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar", exact: true }));
+    await user.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar" }));
     const dialog = screen.getByRole("dialog", { name: "Editar Cliente" });
     await user.clear(within(dialog).getByPlaceholderText("Ex: Ana Lima"));
     await user.type(within(dialog).getByPlaceholderText("Ex: Ana Lima"), "Ana com falha");
@@ -710,10 +719,10 @@ describe("People: caracterizacao de filtros e permissoes", () => {
 
   it("descarta edicao cancelada e restaura os dados do cliente ao reabrir", async () => {
     await renderPeople();
-    fireEvent.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar", exact: true }));
+    fireEvent.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar" }));
     fireEvent.change(screen.getByPlaceholderText("Ex: Ana Lima"), { target: { value: "Rascunho descartado" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
-    fireEvent.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar", exact: true }));
+    fireEvent.click(clienteCard("Ana Lima").getByRole("button", { name: "Editar" }));
     expect(screen.getByPlaceholderText("Ex: Ana Lima")).toHaveValue("Ana Lima");
     fireEvent.change(screen.getByPlaceholderText("Ex: Ana Lima"), { target: { value: "Ana revisada" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Salvar" }));
@@ -728,6 +737,7 @@ describe("People: caracterizacao de filtros e permissoes", () => {
     try {
       fireEvent.click(screen.getAllByRole("button", { name: "Novo cliente" })[0]);
       fireEvent.change(screen.getByPlaceholderText("Ex: Ana Lima"), { target: { value: "Cliente salvo" } });
+      fireEvent.change(screen.getByLabelText(/CPF/), { target: { value: "52998224725" } });
       fireEvent.change(screen.getByPlaceholderText("(11) 99999-9999"), { target: { value: "11912345678" } });
       fireEvent.change(screen.getByPlaceholderText("cliente@email.com"), { target: { value: "salvo@example.test" } });
       fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Salvar" }));
@@ -742,5 +752,21 @@ describe("People: caracterizacao de filtros e permissoes", () => {
       vi.clearAllTimers();
       vi.useRealTimers();
     }
+  });
+
+  it("exige CPF válido ao editar cliente anterior sem CPF", async () => {
+    const user = userEvent.setup();
+    await renderPeople();
+    await user.click(clienteCard("Carlos Mendes").getByRole("button", { name: "Editar" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Editar Cliente" }));
+    await user.click(dialog.getByRole("button", { name: "Salvar" }));
+    expect(dialog.getByText("Informe um CPF válido.")).toBeInTheDocument();
+    expect(updateCliente).not.toHaveBeenCalled();
+    await user.type(dialog.getByLabelText(/CPF/), "52998224725");
+    expect(dialog.getByLabelText(/CPF/)).toHaveValue("529.982.247-25");
+    await user.click(dialog.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(updateCliente).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 2 }), expect.objectContaining({ cpf: "529.982.247-25" }),
+    ));
   });
 });

@@ -83,6 +83,16 @@ describe("Home: caracterizacao dos indicadores", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+  it("identifica os destinos de perfumes e body splash no estoque crítico", async () => {
+    renderHome();
+    expect(await screen.findByText("Dior Sauvage")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver perfumes →" })).toHaveAttribute("href", "/estoque/produtos");
+    expect(screen.getByRole("link", { name: "Ver Body Splash →" })).toHaveAttribute("href", "/bodysplash");
+    expect(screen.getByRole("link", { name: "Perfumes" })).toHaveAttribute("href", "/estoque/produtos");
+    expect(screen.getByRole("link", { name: "Body Splash" })).toHaveAttribute("href", "/bodysplash");
+    expect(screen.queryByRole("link", { name: "Ver todos" })).not.toBeInTheDocument();
+  });
+
   it.each(["Diário", "7 dias", "30 dias", "Semestre"])("seleciona o período $period", async period => {
     const user = userEvent.setup();
     renderHome();
@@ -99,6 +109,9 @@ describe("Home: caracterizacao dos indicadores", () => {
     expect(screen.getByText("Perda: R$ 998,60")).toHaveStyle({ color: "#dc2626" });
     expect(screen.queryByText("Ticket Médio")).not.toBeInTheDocument();
     expect(screen.getByText("Vendas por canal")).toBeInTheDocument();
+    expect(screen.getByText("Inclui vendas pendentes; exclui canceladas")).toBeInTheDocument();
+    expect(screen.getByText("Vendas finalizadas, sem frete")).toBeInTheDocument();
+    expect(screen.getByText("5 un. vendidas")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Canal das vendas" })).toHaveValue("todos");
     expect(screen.queryByText("Clientes Cadastrados")).not.toBeInTheDocument();
     expect(screen.getByText("Ana Lima")).toBeInTheDocument();

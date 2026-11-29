@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatCep, formatCnpj, formatTelefone, onlyDigitsMax } from "./masks";
+import { formatCep, formatCnpj, formatCpf, formatTelefone, onlyDigitsMax } from "./masks";
 
 describe("masks", () => {
+  it("formata CPF e limita a 11 dígitos", () => {
+    expect(formatCpf("5299822472599")).toBe("529.982.247-25");
+    expect(formatCpf("5299")).toBe("529.9");
+  });
   it.each([
     ["", ""],
     ["12", "12"],

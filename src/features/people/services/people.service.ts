@@ -2,6 +2,7 @@ import type { Cliente, ClienteModalFormValues, Endereco, Fornecedor, FornecedorM
 import { onlyDigits } from "../../../shared/utils/digits";
 import axios from "axios";
 import { isStrongPassword, STRONG_PASSWORD_MESSAGE } from "../../../shared/utils/password";
+import { isValidCpf } from "../../../shared/utils/cpf";
 
 const CNPJ_DIGITS = 14;
 const CEP_DIGITS = 8;
@@ -48,7 +49,7 @@ export function peopleFormErrors(error: unknown, fallback: string, aliases: Reco
   const metadata = error && typeof error === "object" ? error as { status?: number; fields?: unknown } : undefined;
   const status = response?.status ?? metadata?.status;
   const fields = response?.data?.fields ?? metadata?.fields;
-  const allowedFields = ["nome", "email", "telefone", "senha", "cnpj", "endereco.cep", "endereco.logradouro", "endereco.numero", "endereco.complemento", "endereco.bairro", "endereco.cidade", "endereco.uf"];
+  const allowedFields = ["nome", "email", "telefone", "cpf", "senha", "cnpj", "endereco.cep", "endereco.logradouro", "endereco.numero", "endereco.complemento", "endereco.bairro", "endereco.cidade", "endereco.uf"];
   if ([400, 409, 422].includes(status ?? 0) && fields && typeof fields === "object") {
     const errors = Object.fromEntries(Object.entries(fields)
       .filter(([key, value]) => allowedFields.includes(key) && typeof value === "string")
@@ -121,13 +122,15 @@ export function selectPeople({
 }
 export function validateCliente({
   nome,
+  cpf,
   telefone,
   email,
   endereco
-}: Pick<ClienteModalFormValues, "nome" | "telefone"> & Partial<Pick<ClienteModalFormValues, "email" | "endereco">>) {
+}: Pick<ClienteModalFormValues, "nome" | "cpf" | "telefone"> & Partial<Pick<ClienteModalFormValues, "email" | "endereco">>) {
   const errors: Record<string, string> = {};
   if (!nome.trim()) errors.nome = "Obrigatório.";
   else if (nome.trim().length > CUSTOMER_NAME_MAX_LENGTH) errors.nome = `Máximo de ${CUSTOMER_NAME_MAX_LENGTH} caracteres.`;
+  if (!isValidCpf(cpf)) errors.cpf = "Informe um CPF válido.";
   const telefoneError = telefone.trim() ? validateOptionalTelefone(telefone) : "Obrigatório.";
   if (telefoneError) errors.telefone = telefoneError;
   const trimmedEmail = email?.trim() ?? "";

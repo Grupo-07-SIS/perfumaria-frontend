@@ -2,8 +2,7 @@ import type { useDecantsFacade } from "../facade/useDecantsFacade";
 import { DecantModal } from "./DecantModal";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { PeractButtonPrimitive } from "../../../shared/components/peract-button";
-import { exportCSV } from "../services/decants.service";
-import { Download, Plus, Droplets, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Droplets, Search, Pencil, Trash2 } from "lucide-react";
 import { ACC } from "../config/decants.config";
 import { PeractCard } from "../../../shared/components/peract-card";
 import { PeractInputControl } from "../../../shared/components/peract-input";
@@ -48,9 +47,6 @@ export function DecantsView({
           <p className="text-xs peract-font-color-muted mt-0.5">Precificação e vinculação de decants por volumetria</p>
         </div>
         <div className="flex items-center gap-2 self-start flex-wrap">
-          <PeractButtonPrimitive onClick={() => exportCSV(filtered)} className="flex items-center gap-2 px-4 py-2 rounded-lg border peract-border-color text-sm text-gray-700 hover:bg-gray-50 transition-colors" variant="plain" size="plain">
-            <Download size={15} /> Exportar Tabela
-          </PeractButtonPrimitive>
           {canManagePrices && <PeractButtonPrimitive onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm hover:opacity-90 peract-bg-primary" variant="plain" size="plain">
             <Plus size={16} /> Cadastrar Decant
           </PeractButtonPrimitive>}
@@ -182,7 +178,7 @@ export function DecantsView({
             val
           }) => <div key={vol} className="text-center">
                   <p className="text-xs peract-font-color-muted">{vol}</p>
-                  <p className="text-xs font-medium text-gray-700">R${val.toFixed(0)}</p>
+                  <p className="text-xs font-medium text-gray-700">{fmt(val)}</p>
                 </div>)}
             </div>
           </PeractCard>)}

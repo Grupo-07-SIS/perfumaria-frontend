@@ -5,7 +5,7 @@ import { usePeopleRepository } from "../repository/people.repository";
 import { useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import { usePagination } from "../../../shared/hooks/usePagination";
-import type { Aba, Cliente, ClienteModalFormValues, Fornecedor, FornecedorModalFormValues, Funcionario, FuncionarioModalFormValues, StatusFiltro } from "../models/people.models";
+import type { Aba, Cliente, ClienteModalFormValues, Fornecedor, FornecedorModalFormValues, Funcionario, FuncionarioSaveValues, StatusFiltro } from "../models/people.models";
 import { createCliente, fetchClientes, reactivateCliente, removeCliente, updateCliente } from "../services/clientes.service";
 import { createFornecedor, fetchFornecedores, removeFornecedor, updateFornecedor } from "../services/fornecedores.service";
 import { createFuncionario, fetchFuncionarios, removeFuncionario, updateFuncionario } from "../services/funcionarios.service";
@@ -140,7 +140,7 @@ export function usePeopleFacade() {
       throw requestError;
     }
   };
-  const saveFuncionario = async (values: Omit<FuncionarioModalFormValues, "confirmSenha">) => {
+  const saveFuncionario = async (values: FuncionarioSaveValues) => {
     const fn = modal?.type === "funcionario" && modal.data ? modal.data : null;
     setError("");
     try {

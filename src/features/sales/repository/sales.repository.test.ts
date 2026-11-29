@@ -55,7 +55,7 @@ describe("salesRepository", () => {
   });
 
   it("creates customers with real backend IDs", async () => {
-    const payload = { nome: "Ana", telefone: "11999998888", email: "ana@example.test" };
+    const payload = { nome: "Ana", cpf: "52998224725", telefone: "11999998888", email: "ana@example.test" };
     vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 81, ...payload } });
     expect(await salesRepository.createCustomer(payload)).toEqual({ id: 81, ...payload });
     expect(apiClient.post).toHaveBeenCalledWith("/clientes", payload);
@@ -67,6 +67,6 @@ describe("salesRepository", () => {
     await expect(salesRepository.listProducts()).rejects.toThrow("offline");
     await expect(salesRepository.listCustomers()).rejects.toThrow("offline");
     await expect(salesRepository.createSale({ clienteId: 8, forma: "Pix", tipoVenda: "PRESENCIAL", desconto: 0, tipoDesconto: "VALOR", itens: [] })).rejects.toThrow("offline");
-    await expect(salesRepository.createCustomer({ nome: "Ana", telefone: "11999998888", email: "ana@example.test" })).rejects.toThrow("offline");
+    await expect(salesRepository.createCustomer({ nome: "Ana", cpf: "52998224725", telefone: "11999998888", email: "ana@example.test" })).rejects.toThrow("offline");
   });
 });

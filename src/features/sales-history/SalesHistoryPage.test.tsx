@@ -147,14 +147,14 @@ describe("SalesHistory: caracterizacao do historico", () => {
     let dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
     expect(dialog.queryByText("Código de rastreio")).not.toBeInTheDocument();
     expect(dialog.queryByText("0", { exact: true })).not.toBeInTheDocument();
-    expect(dialog.queryByRole("button", { name: "Pendente", exact: true })).not.toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: "Pendente" })).not.toBeInTheDocument();
     await user.selectOptions(dialog.getByRole("combobox"), "Pix");
-    await user.click(dialog.getAllByRole("button", { name: "Fechar", exact: true })[0]);
+    await user.click(dialog.getAllByRole("button", { name: "Fechar" })[0]);
     expect(saleRow("V-1041")).toHaveTextContent("Cartão de crédito");
     await user.click(within(saleRow("V-1041")).getByRole("button", { name: "Editar" }));
     dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
     await user.selectOptions(dialog.getByRole("combobox"), "Pix");
-    await user.click(dialog.getByRole("button", { name: "Cancelado", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Cancelado" }));
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(saleRow("V-1041")).toHaveTextContent("Cancelado"));
     expect(updateSaleMock).toHaveBeenCalledWith(expect.objectContaining({ id: "V-1041", pagamento: "Pix", cancelada: true }));
@@ -163,7 +163,7 @@ describe("SalesHistory: caracterizacao do historico", () => {
     expect(saleRow("V-1041")).toHaveTextContent("R$ 156,00");
     await waitFor(() => expect(screen.getByText("Faturamento").parentElement?.textContent).not.toBe(initialRevenue));
     expect(screen.getByText("Faturamento").parentElement).toHaveTextContent("R$ 645");
-    await user.click(screen.getByRole("button", { name: "Cancelado", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Cancelado" }));
     await waitFor(() => expect(screen.queryByRole("cell", { name: "V-1040" })).not.toBeInTheDocument());
     await user.click(within(saleRow("V-1041")).getByRole("button", { name: "Ver recibo" }));
     await waitFor(() => expect(getSaleDetailsMock).toHaveBeenCalledWith("V-1041"));
@@ -218,9 +218,9 @@ describe("SalesHistory: caracterizacao do historico", () => {
     await user.click(within(saleRow("V-1040")).getByRole("button", { name: "Editar" }));
     const dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
     const trackingInput = dialog.getByLabelText("Código de rastreio (opcional)");
-    await user.click(dialog.getByRole("button", { name: "Pendente", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Pendente" }));
     expect(trackingInput).toBeDisabled();
-    await user.click(dialog.getByRole("button", { name: "Finalizado", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Finalizado" }));
     await user.clear(trackingInput);
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(updateSaleMock).toHaveBeenCalledWith(expect.objectContaining({ codigoRastreio: "", enviado: true })));
@@ -251,13 +251,13 @@ describe("SalesHistory: caracterizacao do historico", () => {
     await waitFor(() => expect(saleRow("V-1041")).toBeInTheDocument());
     await user.click(within(saleRow("V-1041")).getByRole("button", { name: "Editar" }));
     const dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
-    await user.click(dialog.getByRole("button", { name: "Finalizado", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Finalizado" }));
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
 
     expect(await dialog.findByRole("alert")).toHaveTextContent("um ou mais produtos estão sem estoque ou com quantidade insuficiente");
     expect(dialog.getByRole("alert")).toHaveTextContent("A venda permanece cancelada.");
     expect(screen.getByRole("dialog", { name: "Editar Venda" })).toBeInTheDocument();
-    await user.click(dialog.getAllByRole("button", { name: "Fechar", exact: true })[0]);
+    await user.click(dialog.getAllByRole("button", { name: "Fechar" })[0]);
     expect(saleRow("V-1041")).toHaveTextContent("Cancelado");
     await user.click(within(saleRow("V-1041")).getByRole("button", { name: "Editar" }));
     expect(within(screen.getByRole("dialog", { name: "Editar Venda" })).queryByRole("alert")).not.toBeInTheDocument();
@@ -271,7 +271,7 @@ describe("SalesHistory: caracterizacao do historico", () => {
     await waitFor(() => expect(saleRow("V-1041")).toBeInTheDocument());
     await user.click(within(saleRow("V-1041")).getByRole("button", { name: "Editar" }));
     const dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
-    await user.click(dialog.getByRole("button", { name: "Finalizado", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Finalizado" }));
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
     await dialog.findByRole("alert");
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
@@ -286,7 +286,7 @@ describe("SalesHistory: caracterizacao do historico", () => {
     await waitFor(() => expect(saleRow("V-1040")).toBeInTheDocument());
     await user.click(within(saleRow("V-1040")).getByRole("button", { name: "Editar" }));
     const dialog = within(screen.getByRole("dialog", { name: "Editar Venda" }));
-    await user.click(dialog.getByRole("button", { name: "Pendente", exact: true }));
+    await user.click(dialog.getByRole("button", { name: "Pendente" }));
     await user.click(dialog.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(screen.queryByRole("cell", { name: "V-1040" })).not.toBeInTheDocument());
   });

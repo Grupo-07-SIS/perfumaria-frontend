@@ -18,6 +18,10 @@ export function formatCnpj(value: string) {
   return applyDigitPattern(onlyDigitsMax(value, 14), "##.###.###/####-##");
 }
 
+export function formatCpf(value: string) {
+  return applyDigitPattern(onlyDigitsMax(value, 11), "###.###.###-##");
+}
+
 export function formatTelefone(value: string) {
   const digits = onlyDigitsMax(value, 11);
   return applyDigitPattern(digits, digits.length > 10 ? "(##) #####-####" : "(##) ####-####");

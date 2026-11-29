@@ -74,7 +74,6 @@ export function HomeView({
   tipoProdutoData,
   criticalProducts,
   criticalCount,
-  margemPercReal,
   margemPerc,
   margemBRL,
   vendasRecentes,
@@ -107,7 +106,7 @@ export function HomeView({
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
         <div>
-          <h1 data-tour="tour-home-heading" className="peract-font-color-default">Início</h1>
+          <h1 data-tour="tour-home-heading" className="peract-font-color-default">Painel</h1>
           <p className="text-sm peract-font-color-muted mt-0.5">Painel de controle Canal Perfumado Decants</p>
         </div>
         {isAdmin && <div data-tour="tour-home-period" className="flex w-full flex-col items-start gap-2 self-start sm:w-auto sm:items-end">
@@ -153,15 +152,18 @@ export function HomeView({
           <span>
             <strong>{criticalCount} produto(s)</strong> no limite de estoque ou abaixo dele.{" "}
             <Link to="/estoque/produtos" className="underline ml-1 font-medium hover:opacity-80 peract-font-color-accent">
-              Ver produtos →
+              Ver perfumes →
+            </Link>{" "}
+            <Link to="/bodysplash" className="underline ml-1 font-medium hover:opacity-80 peract-font-color-accent">
+              Ver Body Splash →
             </Link>
           </span>
         </div>}
 
       {/* ── KPI Cards ── */}
       {isAdmin && <div data-tour="tour-home-kpis" className="grid grid-cols-1 items-start sm:grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4 mb-5">
-        <KpiCard title="Vendas no Período" value={String(totalVendasKpi)} icon={<ShoppingBag size={20} />} variacao={salesChange} empty={!summaryAvailable} emptyMsg="Não foi possível carregar vendas" />
-        {isAdmin && <KpiCard title="Faturamento no Período" value={fmtBRL(faturamentoKpi)} icon={<DollarSign size={20} />} variacao={revenueChange} empty={!summaryAvailable} emptyMsg="Não foi possível carregar vendas" />}
+        <KpiCard title="Vendas no Período" value={String(totalVendasKpi)} icon={<ShoppingBag size={20} />} variacao={salesChange} sub="Inclui vendas pendentes; exclui canceladas" empty={!summaryAvailable} emptyMsg="Não foi possível carregar vendas" />
+        {isAdmin && <KpiCard title="Faturamento no Período" value={fmtBRL(faturamentoKpi)} icon={<DollarSign size={20} />} variacao={revenueChange} sub="Vendas finalizadas, sem frete" empty={!summaryAvailable} emptyMsg="Não foi possível carregar vendas" />}
         {isAdmin && <KpiCard title="Margem de Lucro" value={`${margemPerc.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`} value2={marginValueLabel} icon={isLoss ? <TrendingDown size={20} /> : <TrendingUp size={20} />} variacao={marginChange} sub="sobre vendas finalizadas" highlight={marginColor} empty={!marginAvailable} emptyMsg="Não foi possível carregar margem" />}
         <KpiCard title="Vendas por canal" value={channelSalesCount.toLocaleString("pt-BR")} icon={<ShoppingCart size={20} />} variacao={channelSalesChange} sub={channelsAvailable && channelSalesChange === undefined ? "Comparação com período anterior indisponível" : "vendas finalizadas no período"} empty={!channelsAvailable} emptyMsg={isChannelsLoading ? "Carregando vendas por canal..." : "Não foi possível carregar vendas por canal"} headerAction={channelsError ? <PeractButtonPrimitive onClick={retrySalesByChannel} aria-label="Recarregar vendas por canal" title="Tentar novamente" variant="plain" size="plain" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg peract-bg-accent-soft peract-font-color-muted hover:opacity-80"><RefreshCw size={16} /></PeractButtonPrimitive> : undefined}>
           <PeractNativeSelect aria-label="Canal das vendas" value={salesChannel} onChange={event => setSalesChannel(event.target.value as SalesChannel)} className="h-7 min-h-7 w-full max-w-full px-2 py-0 text-xs">
@@ -217,7 +219,7 @@ export function HomeView({
         <PeractCard className="peract-bg-card rounded-xl border peract-border-color p-4 shadow-sm">
           <h2 className="text-sm mb-4 peract-font-color-default">Top 5 Produtos Mais Vendidos</h2>
           {topProdutos.length === 0 ? <EmptyChart icon={<Droplets size={22} />} message={failedSections.includes("topProducts") ? "Top produtos indisponível" : "Nenhum produto vendido no período"} /> : <div className="flex flex-col gap-3">
-                {topProdutos.map((p, i) => <div key={p.nome} className="flex items-center gap-3">
+                {topProdutos.map((p, i) => <div key={p.id} className="flex items-center gap-3">
                   <PeractTag className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 text-white" style={{
                 background: PRODUCT_RANK_COLORS[i % PRODUCT_RANK_COLORS.length]
             }}>
@@ -232,7 +234,7 @@ export function HomeView({
                         <p className="text-xs peract-font-color-default truncate">{p.nome}</p>
                         <p className="text-xs peract-font-color-muted">{p.categoria}</p>
                       </div>
-                      <span className="text-xs font-medium text-gray-700 shrink-0 ml-2">{p.vendas} vendas</span>
+                      <span className="text-xs font-medium text-gray-700 shrink-0 ml-2">{p.vendas} un. vendidas</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div className="h-full rounded-full transition-all" style={{
@@ -253,11 +255,16 @@ export function HomeView({
       {isAdmin && <div data-tour="tour-home-operations" className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {/* Estoque Crítico */}
           <PeractCard className="peract-bg-card rounded-xl border peract-border-color p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-sm peract-font-color-default">Estoque Crítico</h2>
-              <Link to="/estoque/produtos" className="text-xs flex items-center gap-1 hover:opacity-80 peract-font-color-accent">
-                Ver todos <ArrowRight size={12} />
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <Link to="/estoque/produtos" className="text-xs flex items-center gap-1 hover:opacity-80 peract-font-color-accent">
+                  Perfumes <ArrowRight size={12} />
+                </Link>
+                <Link to="/bodysplash" className="text-xs flex items-center gap-1 hover:opacity-80 peract-font-color-accent">
+                  Body Splash <ArrowRight size={12} />
+                </Link>
+              </div>
             </div>
             {criticalProducts.length === 0 ? <div className="flex flex-col items-center justify-center py-8 gap-2">
                 <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center">

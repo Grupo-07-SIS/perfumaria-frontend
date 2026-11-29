@@ -6,8 +6,8 @@ import { BodySplashStockList } from "./BodySplashStockList";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { PeractButtonPrimitive } from "../../../shared/components/peract-button";
 import { PeractTag } from "../../../shared/components/peract-tag";
-import { exportCSV, toStockItemForm } from "../services/body-splash.service";
-import { Download, Droplets, Plus, Sparkles, Search, Pencil, Trash2 } from "lucide-react";
+import { toStockItemForm } from "../services/body-splash.service";
+import { Droplets, Plus, Sparkles, Search, Pencil, Trash2 } from "lucide-react";
 
 /* ─── Brand accent ─── */
 
@@ -54,7 +54,8 @@ export function BodySplashView({
   totalPages,
   firstItem,
   lastItem,
-}: ReturnType<typeof useBodySplashFacade> & { canManagePrices: boolean }) {
+  display = "all",
+}: ReturnType<typeof useBodySplashFacade> & { canManagePrices: boolean; display?: "all" | "whole" | "fractionated" }) {
   const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
   const stockItems = normalizedSearch
     ? productOptions.filter(item => item.nome.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
@@ -79,13 +80,10 @@ export function BodySplashView({
           <p className="text-xs peract-font-color-muted mt-0.5">Estoque de frascos inteiros e precificação fracionada por volumetria</p>
         </div>
         <div className="flex items-center gap-2 self-start flex-wrap">
-          <PeractButtonPrimitive onClick={() => exportCSV(filtered)} className="flex items-center gap-2 px-4 py-2 rounded-lg border peract-border-color text-sm text-gray-700 hover:bg-gray-50 transition-colors" variant="plain" size="plain">
-            <Download size={15} /> Exportar Tabela
-          </PeractButtonPrimitive>
-          {canManagePrices && <PeractButtonPrimitive onClick={() => setShowProductModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg border peract-border-color text-sm peract-font-color-default" variant="plain" size="plain">
+          {canManagePrices && display !== "fractionated" && <PeractButtonPrimitive onClick={() => setShowProductModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg border peract-border-color text-sm peract-font-color-default" variant="plain" size="plain">
             <Plus size={16} /> Novo Body Splash
           </PeractButtonPrimitive>}
-          {canManagePrices && <PeractButtonPrimitive onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm hover:opacity-90 peract-bg-primary" variant="plain" size="plain">
+          {canManagePrices && display !== "whole" && <PeractButtonPrimitive onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm hover:opacity-90 peract-bg-primary" variant="plain" size="plain">
             <Plus size={16} /> Cadastrar preços
           </PeractButtonPrimitive>}
         </div>
@@ -100,7 +98,7 @@ export function BodySplashView({
         <div>
           <p className="text-sm font-medium peract-font-color-default">Estoque e frascos — Body Splash</p>
           <p className="text-xs peract-font-color-muted mt-0.5">
-            Cadastre o Body Splash inteiro em "Novo Body Splash". Para vender por frasco, use "Cadastrar preços" e vincule o item a preços de 10ml a 30ml.
+            {display === "whole" ? "Consulte os itens vendidos no frasco original." : "Consulte os preços de 10ml a 30ml para cada Body Splash vinculado."}
           </p>
         </div>
       </div>
@@ -118,8 +116,9 @@ export function BodySplashView({
         </div>
       </PeractCard>
 
-      <BodySplashStockList canManage={canManagePrices} fmt={fmt} items={stockItems} onDelete={setDeleteStockItem} onEdit={setEditStockItem} searchTerm={normalizedSearch} />
+      {display !== "fractionated" && <BodySplashStockList canManage={canManagePrices} fmt={fmt} items={stockItems} onDelete={setDeleteStockItem} onEdit={setEditStockItem} searchTerm={normalizedSearch} />}
 
+      {display !== "whole" && <>
       <BodySplashSectionHeader description="Preços por volumetria (10ml, 15ml, 20ml, 25ml e 30ml) vinculados a um Body Splash do estoque." tag={<PeractTag icon={<Droplets size={10} />} type="accent">Fracionado</PeractTag>}>
         Frascos fracionados
       </BodySplashSectionHeader>
@@ -217,12 +216,13 @@ export function BodySplashView({
             label
           }) => <div key={key} className="text-center">
                   <p className="text-xs peract-font-color-muted">{label}</p>
-                  <p className="text-xs font-medium text-gray-700">R${(d[key] as number).toFixed(0)}</p>
+                  <p className="text-xs font-medium text-gray-700">{fmt(d[key])}</p>
                 </div>)}
             </div>
           </PeractCard>)}
       </div>
           <PeractPaginationFooter className="mt-4 md:hidden" currentPage={currentPage} onPageChange={page => void setCurrentPage(page)} totalPages={totalPages} firstItem={firstItem} lastItem={lastItem} totalItems={totalElements}>body splash(es)</PeractPaginationFooter>
       </div>
+      </>}
     </div>;
 }

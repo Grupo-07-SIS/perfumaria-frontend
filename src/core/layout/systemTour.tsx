@@ -31,10 +31,10 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
   const sections: SystemTourSection[] = [
     {
       id: "home",
-      title: "Início",
+      title: "Painel",
       description: "Visão geral e atalhos do seu perfil.",
       steps: [
-        tourStep("/", "tour-home-heading", "Início", "Este é o ponto de partida. A navegação lateral permite acessar as áreas liberadas para seu perfil."),
+        tourStep("/", "tour-home-heading", "Painel", "Este é o ponto de partida. A navegação lateral permite acessar as áreas liberadas para seu perfil."),
         {
           ...tourStep("/", "tour-sidebar-navigation", "Navegação lateral", "Estoque reúne os itens do catálogo e Vendas reúne o registro e o acompanhamento de pedidos. Em telas menores, use Abrir menu; com a barra recolhida, expanda-a para ver os submenus."),
           compactTargetSelector: '[data-tour="tour-mobile-navigation"]',
@@ -55,9 +55,9 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
         title: "Estoque · Perfumes",
         description: "Catálogo, filtros e manutenção dos produtos.",
         steps: [
-          tourStep("/estoque/produtos", "tour-products-header", "Produtos", "Consulte o catálogo, cadastre itens e edite estoque, preços e informações dos produtos."),
-          tourStep("/estoque/produtos", "tour-products-filters", "Filtros do estoque", "Pesquise por nome ou marca e refine a lista por categoria e status do estoque."),
-          tourStep("/estoque/produtos", "tour-products-table", "Lista de produtos", "Ordene as colunas, navegue pelas páginas e use as ações de edição ou inativação."),
+          tourStep("/estoque/produtos", "tour-products-header", "Perfumes", "Consulte os frascos inteiros e use a aba Fracionados para acessar os decants.", "[data-tour='tour-perfume-whole-tab']"),
+          tourStep("/estoque/produtos", "tour-products-filters", "Filtros do estoque", "Pesquise por nome ou marca e refine a lista por categoria e status do estoque.", "[data-tour='tour-perfume-whole-tab']"),
+          tourStep("/estoque/produtos", "tour-products-table", "Lista de perfumes", "Ordene as colunas, navegue pelas páginas e use as ações de edição ou inativação.", "[data-tour='tour-perfume-whole-tab']"),
         ],
       },
       {
@@ -69,25 +69,38 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
           tourStep("/estoque/categorias", "tour-categories-list", "Categorias cadastradas", "Confira os produtos vinculados e gerencie cada categoria pela tabela."),
         ],
       },
+      {
+        id: "price-export",
+        title: "Estoque · Exportação de preços",
+        description: "Fichas de preços em PDF e Excel.",
+        steps: [
+          tourStep("/estoque/exportacao", "tour-price-export-selection", "Selecionar preços", "Escolha perfumes e Body Splash com preços fracionados cadastrados."),
+          tourStep("/estoque/exportacao", "tour-price-export-order", "Organizar as fichas", "Use as setas para definir a ordem dos produtos."),
+          tourStep("/estoque/exportacao", "tour-price-export-preview", "Exportar preços", "Confira a prévia, escolha tabelas juntas ou separadas e exporte em PDF ou Excel."),
+        ],
+      },
     ] : []),
     {
       id: "decants",
-      title: "Estoque · Decants",
+      title: "Estoque · Perfumes fracionados",
       description: isAdmin ? "Preços e volumes dos frascos de decant." : "Consulte preços e volumes dos frascos de decant.",
       steps: [
-        tourStep("/decants", "tour-decants-header", "Decants", isAdmin ? "Cadastre a tabela de preços dos frascos de decant vinculados a perfumes." : "Consulte os preços cadastrados dos frascos de decant vinculados a perfumes."),
-        tourStep("/decants", "tour-decants-search", "Buscar decants", "Localize rapidamente um perfume vinculado à tabela de frascos."),
-        tourStep("/decants", "tour-decants-table", "Preços por volume", isAdmin ? "Consulte e mantenha os preços de 2 ml, 3 ml, 5 ml e 10 ml." : "Consulte os preços de 2 ml, 3 ml, 5 ml e 10 ml para orientar a venda."),
+        tourStep("/decants", "tour-decants-header", "Decants", isAdmin ? "Cadastre a tabela de preços dos frascos de decant vinculados a perfumes." : "Consulte os preços cadastrados dos frascos de decant vinculados a perfumes.", "[data-tour='tour-perfume-fractionated-tab']"),
+        tourStep("/decants", "tour-decants-search", "Buscar decants", "Localize rapidamente um perfume vinculado à tabela de frascos.", "[data-tour='tour-perfume-fractionated-tab']"),
+        tourStep("/decants", "tour-decants-table", "Preços por volume", isAdmin ? "Consulte e mantenha os preços de 2 ml, 3 ml, 5 ml e 10 ml." : "Consulte os preços de 2 ml, 3 ml, 5 ml e 10 ml para orientar a venda.", "[data-tour='tour-perfume-fractionated-tab']"),
       ],
     },
     {
       id: "body-splash",
       title: "Estoque · Body Splash",
-      description: isAdmin ? "Preços dos frascos fracionados." : "Consulte os preços dos frascos fracionados.",
+      description: isAdmin ? "Frascos inteiros e preços fracionados." : "Consulte frascos inteiros e preços fracionados.",
       steps: [
-        tourStep("/bodysplash", "tour-body-splash-header", "Body Splash", isAdmin ? "Cadastre preços de frascos fracionados vinculados aos produtos Body Splash." : "Consulte os preços de frascos fracionados vinculados aos produtos Body Splash."),
-        tourStep("/bodysplash", "tour-body-splash-search", "Buscar Body Splash", "Filtre a lista pelo nome do produto vinculado."),
-        tourStep("/bodysplash", "tour-body-splash-table", "Preços por volumetria", "Consulte os preços de 10 ml, 15 ml, 20 ml, 25 ml e 30 ml."),
+        tourStep("/bodysplash", "tour-body-splash-tabs", "Body Splash", "Use as abas para alternar entre frascos inteiros e preços fracionados."),
+        tourStep("/bodysplash", isAdmin ? "tour-products-filters" : "tour-body-splash-search", "Buscar frascos inteiros", isAdmin ? "Pesquise e filtre os Body Splash inteiros por categoria e status do estoque." : "Pesquise os Body Splash vendidos no frasco original.", "[data-tour='tour-body-splash-whole-tab']"),
+        tourStep("/bodysplash", isAdmin ? "tour-products-table" : "tour-body-splash-stock", "Frascos inteiros", isAdmin ? "Consulte estoque, preços, custos e margem; use as ações para manter os cadastros." : "Consulte o estoque e o preço de venda dos Body Splash inteiros.", "[data-tour='tour-body-splash-whole-tab']"),
+        tourStep("/bodysplash", "tour-body-splash-header", "Body Splash fracionado", isAdmin ? "Cadastre preços dos frascos fracionados." : "Consulte os preços dos frascos fracionados.", "[data-tour='tour-body-splash-fractionated-tab']"),
+        tourStep("/bodysplash", "tour-body-splash-search", "Buscar Body Splash", "Filtre a lista pelo nome do produto vinculado.", "[data-tour='tour-body-splash-fractionated-tab']"),
+        tourStep("/bodysplash", "tour-body-splash-table", "Preços por volumetria", "Consulte os preços de 10 ml, 15 ml, 20 ml, 25 ml e 30 ml.", "[data-tour='tour-body-splash-fractionated-tab']"),
       ],
     },
     {
@@ -97,7 +110,7 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
       steps: [
         tourStep("/vendas/registrar", "tour-sales-header", "Registrar venda", "Monte uma venda presencial ou online. O formulário recalcula os valores conforme os itens e condições escolhidos."),
         tourStep("/vendas/registrar", "tour-sales-channel", "Canal da venda", "Escolha presencial ou online; para venda online, selecione WhatsApp ou Site."),
-        tourStep("/vendas/registrar", "tour-sales-customer", "Cliente", "Vincule a venda a um cliente existente ou cadastre um novo cliente."),
+        tourStep("/vendas/registrar", "tour-sales-customer", "Cliente", "Vincule a venda a um cliente existente ou cadastre um novo cliente com CPF obrigatório."),
         tourStep("/vendas/registrar", "tour-sales-items", "Itens", "Pesquise produtos ou itens fracionados, escolha a apresentação e adicione ao carrinho."),
         tourStep("/vendas/registrar", "tour-sales-cart", "Carrinho", "Revise quantidades, preços e itens antes de concluir o registro."),
         tourStep("/vendas/registrar", "tour-sales-summary", "Resumo e confirmação", "Confira frete, desconto, pagamento e total antes de confirmar a venda."),
@@ -132,7 +145,7 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
           tourStep("/clientes", "tour-people-heading", "Gerenciamento", "Administre clientes, fornecedores e funcionários da organização."),
           tourStep("/clientes", "tour-people-tabs", "Abas de cadastro", "As abas separam os tipos de cadastro; o contador mostra a quantidade de cada grupo."),
           tourStep("/clientes", "tour-people-search", "Busca e status", "Pesquise clientes e filtre registros ativos, inativos ou todos.", "[data-tour='tour-people-tab-clients']"),
-          tourStep("/clientes", "tour-people-results", "Clientes", "Consulte contatos, pedidos e status; as ações permitem editar, inativar ou reativar.", "[data-tour='tour-people-tab-clients']"),
+          tourStep("/clientes", "tour-people-results", "Clientes", "Consulte CPF, contatos, pedidos e status; as ações permitem editar, inativar ou reativar.", "[data-tour='tour-people-tab-clients']"),
         ],
       },
       {
@@ -199,8 +212,8 @@ export function getSystemTourSections(isAdmin: boolean): SystemTourSection[] {
   groupedSections.push(groupSections(
     "stock",
     "Estoque",
-    isAdmin ? "Perfumes, Body Splash, Decants e categorias." : "Consulte Body Splash e Decants.",
-    isAdmin ? ["products", "body-splash", "decants", "categories"] : ["body-splash", "decants"],
+    isAdmin ? "Perfumes, Body Splash, categorias e exportação de preços." : "Consulte perfumes fracionados e Body Splash.",
+    isAdmin ? ["products", "decants", "body-splash", "categories", "price-export"] : ["decants", "body-splash"],
   ));
 
   groupedSections.push(groupSections(

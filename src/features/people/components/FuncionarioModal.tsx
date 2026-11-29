@@ -35,7 +35,6 @@ export function FuncionarioModal({
     handleSave
   } = useFuncionarioModalForm({
     data,
-    onClose,
     onSave
   });
     return <PeractModal className="peract-bg-card peract-radius-lg shadow-2xl max-w-sm max-h-[90vh] overflow-y-auto" onClose={() => { if (!isSaving) onClose(); }}>

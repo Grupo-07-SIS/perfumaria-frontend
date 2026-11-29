@@ -109,10 +109,40 @@ describe("ProductsTable", () => {
     expect(within(rows[0]).getAllByTestId("peract-table-cell")).toHaveLength(10);
   });
 
+  it("keeps all whole-bottle fields visible for Body Splash", () => {
+    renderProductsTable({ itemName: "Body Splash" });
+    const table = within(screen.getByRole("table"));
+    expect(table.getAllByRole("columnheader").map(header => header.textContent)).toEqual([
+      "Body Splash", "Marca", "Categoria", "Volume", "Estoque", "P. Venda", "P. Compra", "Margem", "Status", "Ações",
+    ]);
+    const cells = within(screen.getByTestId("peract-table-row")).getAllByRole("cell");
+    expect(cells.slice(0, 9).map(cell => cell.textContent)).toEqual([
+      "Chance", "Chanel", "Perfumes", "100ml", "8", "R$\u00a0180,00", "R$\u00a0100,00", "40.0%", "OK",
+    ]);
+  });
+
+  it("formats whole-bottle prices consistently on desktop and mobile", () => {
+    renderProductsTable({ products: [{ ...product, precoVenda: 1199.8, precoCompra: 0 }] });
+    expect(screen.getAllByText("R$ 1.199,80")).toHaveLength(2);
+    expect(screen.getAllByText("R$ 0,00")).toHaveLength(2);
+    expect(screen.queryByText("R$ 1199.80")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1, "1.0%", "text-green-700"],
+    [-1, "-1.0%", "text-red-700"],
+    [0, "0.0%", "text-black"],
+  ])("colors a margin of %s consistently on desktop and mobile", (margin, displayed, color) => {
+    renderProductsTable({ products: [{ ...product, margemCalculada: margin }] });
+    const values = screen.getAllByText(displayed);
+    expect(values).toHaveLength(2);
+    values.forEach(value => expect(value).toHaveClass(color));
+  });
+
   it("preserves sorting, actions and pagination", () => {
     const { props } = renderProductsTable();
 
-    fireEvent.click(screen.getByRole("button", { name: /Produto/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Perfume/i }));
     fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]);
     fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]);
     fireEvent.click(screen.getAllByRole("button", { name: "2" })[0]);
@@ -127,8 +157,8 @@ describe("ProductsTable", () => {
     const onCreateProduct = vi.fn();
     renderProductsTable({ onCreateProduct, products: [], totalProducts: 0 });
 
-    expect(screen.getAllByText("Nenhum produto encontrado.")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "Criar primeiro produto" }));
+    expect(screen.getAllByText("Nenhum perfume encontrado.")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Criar primeiro perfume" }));
     expect(onCreateProduct).toHaveBeenCalledOnce();
   });
 });

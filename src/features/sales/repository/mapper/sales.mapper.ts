@@ -2,23 +2,24 @@ import type { CartItem, CatalogItem, SaleCustomer, SalesFormValues } from "../..
 import type { SaleCustomerDto, SaleProductDto, SaleRequestDto } from "../dto/sales.dto";
 
 export function toSaleProduct(dto: SaleProductDto, baseProduct?: CatalogItem): CatalogItem {
-  const namedVolume = dto.nome.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*ml$/i)?.[1];
-  const volume = dto.volume != null && dto.volume > 0 ? String(dto.volume) : namedVolume;
-  const tipo: CatalogItem["tipo"] = baseProduct ? "produto"
-    : namedVolume && /^decant\s/i.test(dto.nome) ? "decant"
-    : namedVolume && /^body\s+splash\s/i.test(dto.nome) ? "body-splash-fracionado"
-    : "produto";
+  const isFraction = dto.produtoBaseId != null && dto.volumeMl != null;
+  const tipoProduto = dto.tipoProduto ?? baseProduct?.tipoProduto;
+  const tipo: CatalogItem["tipo"] = !isFraction ? "produto"
+    : tipoProduto === "BODY_SPLASH" ? "body-splash-fracionado" : "decant";
+  const volume = isFraction ? dto.volumeMl : dto.volume;
   const categoriaNome = dto.categoriaNome ?? baseProduct?.categoriaNome;
-  const categoria = categoriaNome?.trim().toLocaleLowerCase("pt-BR");
   const apresentacao = tipo !== "produto" ? "Fracionado"
-    : categoria === "perfume" ? "Perfume completo"
-    : categoria === "body splash" ? "Body Splash completo"
+    : tipoProduto === "PERFUME" ? "Perfume completo"
+    : tipoProduto === "BODY_SPLASH" ? "Body Splash completo"
     : undefined;
   return {
     id: dto.id,
     nome: dto.nome,
-    nomeExibicao: namedVolume ? dto.nome.replace(/\s+\d+(?:[.,]\d+)?\s*ml$/i, "").trim() : undefined,
+    nomeExibicao: isFraction ? baseProduct?.nome ?? dto.nome.replace(/^(?:decant|body\s+splash)\s+/i, "").replace(/\s+\d+(?:[.,]\d+)?\s*ml$/i, "").trim() : undefined,
     categoriaNome,
+    tipoProduto: tipoProduto === "PERFUME" || tipoProduto === "BODY_SPLASH" ? tipoProduto : undefined,
+    produtoBaseId: dto.produtoBaseId ?? undefined,
+    volumeMl: dto.volumeMl ?? undefined,
     apresentacao,
     volumetria: volume ? `${volume}ml` : undefined,
     preco: dto.precoVenda,
@@ -39,6 +40,10 @@ export function toSaleRequest(cart: CartItem[], customer: SaleCustomer, form: Sa
     tipoDesconto: form.tipoDesconto === "percentual" ? "PERCENTUAL" : "VALOR",
     tipoVenda: form.isOnline ? "ONLINE" : "PRESENCIAL",
     ...(form.isOnline ? { canalVendaOnline: form.canalOnline === "whatsapp" ? "WHATSAPP" as const : "SITE" as const, frete: freight } : {}),
-    itens: cart.map(({ catalogItem, quantidade }) => ({ produtoId: catalogItem.id, quantidade })),
+    itens: cart.map(({ catalogItem, quantidade }) => {
+      if (catalogItem.tipo === "produto") return { produtoId: catalogItem.id, quantidade };
+      if (catalogItem.produtoBaseId == null || catalogItem.volumeMl == null) throw new Error("Opção fracionada sem produto ou volume.");
+      return { produtoId: catalogItem.produtoBaseId, volumeMl: catalogItem.volumeMl, quantidade };
+    }),
   };
 }
