@@ -92,6 +92,10 @@ backend limit means zero, matching the dashboard's out-of-stock-only behavior.
 Fractionated prices use the same two-decimal BRL format in tables and mobile cards.
 Whole-bottle prices and the sales cart/summary also use Brazilian decimal and
 thousands separators, matching the sale confirmation.
+In price export, selected items can be reordered in the selection list or
+preview by dragging the handle or focusing it and using the arrow keys; both
+views and the exported tables follow that order. Separate preview tables
+reorder items within their respective type.
 
 Run `npx tsc --noEmit --pretty false` for standalone TypeScript checking,
 `npm test -- --maxWorkers=2` for the Vitest suite and `npm run build` for

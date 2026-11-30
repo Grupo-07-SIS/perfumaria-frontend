@@ -41,11 +41,13 @@ export function usePriceExportFacade() {
 
   const toggleItem = (key: string) => setSelectedKeys(current =>
     current.includes(key) ? current.filter(value => value !== key) : [...current, key]);
-  const moveItem = (index: number, direction: -1 | 1) => setSelectedKeys(current => {
-    const nextIndex = index + direction;
-    if (nextIndex < 0 || nextIndex >= current.length) return current;
+  const reorderItem = (sourceKey: string, targetKey: string) => setSelectedKeys(current => {
+    const sourceIndex = current.indexOf(sourceKey);
+    const targetIndex = current.indexOf(targetKey);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return current;
     const next = [...current];
-    [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+    next.splice(sourceIndex, 1);
+    next.splice(targetIndex, 0, sourceKey);
     return next;
   });
 
@@ -71,6 +73,6 @@ export function usePriceExportFacade() {
 
   return {
     items, selected, selectedKeys, filtered, tables, search, setSearch, layout, setLayout,
-    loading, error, retry: () => setAttempt(value => value + 1), exporting, toggleItem, moveItem, exportFile,
+    loading, error, retry: () => setAttempt(value => value + 1), exporting, toggleItem, reorderItem, exportFile,
   };
 }
